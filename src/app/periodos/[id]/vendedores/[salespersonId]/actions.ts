@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { generateAccessToken } from "@/lib/token";
 import { revalidatePath } from "next/cache";
+import { trocarLinkFixo } from "@/lib/vendorLink";
 
 export async function generateOrGetLink(periodId: string, salespersonId: string) {
   const existing = await prisma.salespersonAccessLink.findUnique({
@@ -27,6 +28,12 @@ export async function regenerateLink(periodId: string, salespersonId: string) {
     where: { periodId_salespersonId: { periodId, salespersonId } },
   });
   await generateOrGetLink(periodId, salespersonId);
+  revalidatePath(`/periodos/${periodId}/vendedores/${salespersonId}`);
+}
+
+/** Gera outro link fixo para a pessoa (o anterior para de funcionar). */
+export async function regenerarLinkFixo(periodId: string, salespersonId: string) {
+  await trocarLinkFixo(salespersonId);
   revalidatePath(`/periodos/${periodId}/vendedores/${salespersonId}`);
 }
 

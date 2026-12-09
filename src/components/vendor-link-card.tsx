@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatDateBR } from "@/lib/dates";
-import { regenerateLink, setLinkLocked } from "@/app/periodos/[id]/vendedores/[salespersonId]/actions";
+import { regenerarLinkFixo, setLinkLocked } from "@/app/periodos/[id]/vendedores/[salespersonId]/actions";
 
 export function VendorLinkCard({
   periodId,
@@ -30,9 +30,9 @@ export function VendorLinkCard({
   const [copied, setCopied] = useState<"link" | "mensagem" | null>(null);
   const link = `${baseUrl}/vendedor/${token}`;
   const prazo = expiresAt ? formatDateBR(expiresAt) : "sem prazo definido";
-  const message = `Olá, ${salespersonName}. A conferência dos trajetos do período ${formatDateBR(
+  const message = `Olá, ${salespersonName}. Este é o seu link fixo para conferir os trajetos do carro: ${link} . Ele mostra sempre o período em andamento e vale nos próximos meses, então guarde-o. Informe para cada trajeto se o uso foi pessoal ou profissional até ${prazo} (período atual: ${formatDateBR(
     periodStart
-  )} a ${formatDateBR(periodEnd)} está disponível. Por favor, informe para cada trajeto se o uso foi pessoal ou profissional até ${prazo}. Acesse: ${link}`;
+  )} a ${formatDateBR(periodEnd)}).`;
 
   const copy = async (text: string, which: "link" | "mensagem") => {
     await navigator.clipboard.writeText(text);
@@ -42,7 +42,7 @@ export function VendorLinkCard({
 
   return (
     <div className="mb-6 rounded-md border bg-white p-4">
-      <h2 className="mb-3 text-sm font-semibold text-zinc-600">Link individual do vendedor</h2>
+      <h2 className="mb-3 text-sm font-semibold text-zinc-600">Link fixo do vendedor (o mesmo todo mês)</h2>
 
       {locked ? (
         <div className="mb-3 rounded-md bg-zinc-100 px-3 py-2 text-sm text-zinc-600">
@@ -73,9 +73,9 @@ export function VendorLinkCard({
       <div className="flex items-center gap-4 text-xs text-zinc-500">
         <span>Prazo: {prazo}</span>
         <span>{submittedAt ? `Respondido em ${formatDateBR(submittedAt)}` : "Ainda não respondido"}</span>
-        <form action={() => regenerateLink(periodId, salespersonId)}>
+        <form action={() => regenerarLinkFixo(periodId, salespersonId)}>
           <button type="submit" className="text-red-600 underline">
-            gerar novo link (invalida o atual)
+            gerar outro link fixo (invalida o atual)
           </button>
         </form>
         <form action={() => setLinkLocked(periodId, salespersonId, !locked)}>
