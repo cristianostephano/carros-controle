@@ -128,12 +128,24 @@ async function abrirSino(pagina, cfg, registrar = () => {}) {
   await esperar(painel.waitFor({ timeout: cfg.tempoLimiteMs }), "O painel de notificações não abriu depois de clicar no sininho.");
 }
 
+// A lista de avisos é uma gaveta que COBRE o botão do sininho: para fechar, usa-se o X da gaveta (ou a tecla Esc),
+// nunca o próprio sininho.
 async function fecharSino(pagina) {
   const painel = pagina.getByText("Marcar como lidas").first();
-  if (await painel.isVisible().catch(() => false)) {
-    await pagina.locator("button.bell-button").first().click();
-    await pagina.waitForTimeout(500);
+  const aberto = () => painel.isVisible().catch(() => false);
+  if (!(await aberto())) return;
+
+  try {
+    await pagina.getByRole("button", { name: /^close$/i }).first().click({ timeout: 5000 });
+  } catch {
+    await pagina.keyboard.press("Escape");
   }
+  for (let i = 0; i < 10 && (await aberto()); i++) await pagina.waitForTimeout(300);
+  if (await aberto()) {
+    await pagina.keyboard.press("Escape");
+    await pagina.waitForTimeout(800);
+  }
+  if (await aberto()) throw new ErroRobo("Não consegui fechar a lista de notificações.");
 }
 
 /** Números dos avisos de relatório que já existem (para depois reconhecer o aviso NOVO). */
