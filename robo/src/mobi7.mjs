@@ -84,11 +84,13 @@ export async function pedirExportacao(frame, cfg, registrar) {
   await esperar(camada.getByRole("menuitem", { name: new RegExp("^" + escapar(cfg.periodo) + "$", "i") }).first().click(limite),
     `Não achei o período "${cfg.periodo}" nas opções.`);
 
+  const inicio = new Date();
   registrar("Confirmando o Exportar.");
   await esperar(camada.getByRole("button", { name: /^exportar$/i }).first().click(limite), 'Não achei o botão "Exportar" da janela.');
   await esperar(camada.locator(".mat-dialog-title").first().waitFor({ state: "hidden", ...limite }),
     "O Mobi7 não aceitou o pedido (a janela de exportação continuou aberta, talvez por faltar veículo ou período).");
   registrar("Pedido de exportação aceito. Esperando o aviso de arquivo pronto no sininho.");
+  return inicio;
 }
 
 const idsDoSino = (pagina) =>
@@ -128,51 +130,36 @@ async function abrirSino(pagina, cfg, registrar = () => {}) {
   await esperar(painel.waitFor({ timeout: cfg.tempoLimiteMs }), "O painel de notificações não abriu depois de clicar no sininho.");
 }
 
-// A lista de avisos é uma gaveta que COBRE o botão do sininho: para fechar, usa-se o X da gaveta (ou a tecla Esc),
-// nunca o próprio sininho.
-async function fecharSino(pagina) {
-  const painel = pagina.getByText("Marcar como lidas").first();
-  const aberto = () => painel.isVisible().catch(() => false);
-  if (!(await aberto())) return;
+/** Lê os avisos de relatório da lista aberta: número, horário (em minutos do dia) e se já está pronto. */
+const lerAvisos = (pagina) =>
+  pagina.locator('[id^="custom-button-"]').evaluateAll((els) =>
+    els.map((e) => {
+      const id = Number(e.id.replace("custom-button-", ""));
+      const cartao = e.closest(".px-16") || e.parentElement?.parentElement;
+      const texto = (cartao?.innerText || "").replace(/\s+/g, " ");
+      const h = texto.match(/(\d{2}):(\d{2})/);
+      return { id, minutos: h ? Number(h[1]) * 60 + Number(h[2]) : null, pronto: /pronto para download/i.test(texto) };
+    })
+  );
 
-  try {
-    await pagina.getByRole("button", { name: /^close$/i }).first().click({ timeout: 5000 });
-  } catch {
-    await pagina.keyboard.press("Escape");
-  }
-  for (let i = 0; i < 10 && (await aberto()); i++) await pagina.waitForTimeout(300);
-  if (await aberto()) {
-    await pagina.keyboard.press("Escape");
-    await pagina.waitForTimeout(800);
-  }
-  if (await aberto()) throw new ErroRobo("Não consegui fechar a lista de notificações.");
-}
-
-/** Números dos avisos de relatório que já existem (para depois reconhecer o aviso NOVO). */
-export async function avisosExistentes(pagina, cfg, registrar) {
-  await abrirSino(pagina, cfg, registrar);
-  await pagina.waitForTimeout(1500);
-  const ids = await idsDoSino(pagina);
-  await fecharSino(pagina);
-  return ids;
-}
-
-/** Espera aparecer um aviso novo "pronto para download". Devolve o número do aviso. */
-export async function esperarAviso(pagina, idsAntes, cfg, registrar) {
-  const maiorAntes = Math.max(0, ...idsAntes);
+/**
+ * Espera o aviso NOVO "pronto para download". Os avisos antigos têm horário anterior ao pedido, então o novo é o que
+ * tem horário a partir do pedido. A cada rodada a página é recarregada (assim a lista vem atualizada e não é preciso
+ * fechar a gaveta de avisos, que cobre o botão do sininho). Devolve o número do aviso.
+ */
+export async function esperarAviso(pagina, inicio, cfg, registrar) {
+  const base = (inicio.getHours() * 60 + inicio.getMinutes() - 2 + 1440) % 1440;
   const limite = Date.now() + cfg.esperaAvisoMs;
+  let rodada = 0;
   while (Date.now() < limite) {
-    await pagina.waitForTimeout(5000);
+    await pagina.waitForTimeout(rodada === 0 ? 20000 : 15000);
+    rodada++;
+    await esperar(pagina.reload({ waitUntil: "domcontentloaded", timeout: cfg.tempoLimiteMs }), "Não consegui recarregar a página para olhar os avisos.");
     await abrirSino(pagina, cfg, registrar);
-    await pagina.waitForTimeout(1500);
-    for (const id of (await idsDoSino(pagina)).filter((n) => n > maiorAntes)) {
-      const texto = await pagina.locator("#contracted-" + id).innerText().catch(() => "");
-      if (/pronto para download/i.test(texto)) {
-        registrar("Aviso de arquivo pronto encontrado.");
-        return id;
-      }
-    }
-    await fecharSino(pagina);
+    await pagina.waitForTimeout(2000);
+    const novos = (await lerAvisos(pagina)).filter((a) => a.pronto && a.minutos !== null && (a.minutos - base + 1440) % 1440 <= 90);
+    registrar(`Rodada ${rodada}: avisos prontos a partir do pedido: ${novos.length}.`);
+    if (novos.length > 0) return Math.max(...novos.map((a) => a.id));
   }
   throw new ErroRobo(`O aviso de arquivo pronto não chegou em ${Math.round(cfg.esperaAvisoMs / 1000)} segundos.`);
 }

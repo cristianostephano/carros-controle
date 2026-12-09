@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 import { carregarConfig } from "./config.mjs";
 import { criarLog } from "./log.mjs";
 import { lerCredencial } from "./cofre.mjs";
-import { entrar, irParaRelatorio, pedirExportacao, avisosExistentes, esperarAviso, baixarArquivo, limparAntigos, ErroRobo } from "./mobi7.mjs";
+import { entrar, irParaRelatorio, pedirExportacao, esperarAviso, baixarArquivo, limparAntigos, ErroRobo } from "./mobi7.mjs";
 
 const cfg = carregarConfig();
 const registrar = criarLog(cfg.pastaLogs);
@@ -26,11 +26,8 @@ try {
   const frame = (await irParaRelatorio(pagina, cfg, registrar), pagina.frames().find((f) => f.url().includes("plataforma-legacy")));
   if (!frame) throw new ErroRobo("Não achei a moldura do relatório.");
 
-  const antes = await avisosExistentes(pagina, cfg, registrar);
-  registrar(`Avisos de relatório já existentes: ${antes.length}.`);
-
-  await pedirExportacao(frame, cfg, registrar);
-  const id = await esperarAviso(pagina, antes, cfg, registrar);
+  const inicio = await pedirExportacao(frame, cfg, registrar);
+  const id = await esperarAviso(pagina, inicio, cfg, registrar);
   await baixarArquivo(pagina, contexto, id, cfg, registrar);
   limparAntigos(cfg, registrar);
 
