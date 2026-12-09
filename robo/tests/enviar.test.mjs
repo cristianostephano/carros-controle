@@ -112,3 +112,11 @@ test("curl: chave só em arquivo temporário, que é apagado; lê status e respo
   assert.ok(!argsVistos.join(" ").includes("SEGREDO"), "a chave não pode ir na linha de comando");
   assert.deepEqual(readdirSync(dir), [], "arquivos temporários apagados");
 });
+
+test("data inicial descarta viagens anteriores (planilha enviada)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ini-"));
+  const origem = await planilha(dir); // viagens em 08/12 e 09/12 (e 10/12 = hoje)
+  const destino = join(dir, "copia.xlsx");
+  const r = await filtrarPlanilha(origem, destino, { ignorar: [], hoje: new Date(2026, 11, 10, 9, 0), dataInicial: Date.UTC(2026, 11, 9) });
+  assert.equal(r.mantidas, 2); // só 09/12 (2 viagens); 08/12 e 10/12 saem
+});
