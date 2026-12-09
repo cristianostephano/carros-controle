@@ -2,7 +2,8 @@
 // entra, pede a exportação (grupo de veículos + período), espera o aviso do sininho, abre a setinha e baixa o Excel para a
 // pasta restrita, confere se é uma planilha e apaga arquivos brutos antigos. Não altera nada no Mobi7.
 // Uso:  npm run coletar                (com a janela do Edge visível, bom para conferir)
-//       npm run coletar -- --escondido (sem janela; é como o agendador roda)
+//       npm run coletar -- --minimizado (janela real do Edge, minimizada; é como o agendador roda)
+// O Mobi7 BLOQUEIA o navegador sem janela (erro 403), por isso não existe modo "escondido".
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
@@ -14,7 +15,7 @@ import { avisarFalha } from "./notificar.mjs";
 
 const cfg = carregarConfig();
 const local = carregarLocal();
-const escondido = process.argv.includes("--escondido");
+const minimizado = process.argv.includes("--minimizado");
 const registrar = criarLog(cfg.pastaLogs);
 let navegador;
 let pagina;
@@ -29,9 +30,9 @@ function guardarStatus(resultado) {
 }
 
 try {
-  registrar(`== Coleta do relatório de Percursos${escondido ? " (modo escondido)" : ""} ==`);
+  registrar(`== Coleta do relatório de Percursos${minimizado ? " (janela minimizada)" : ""} ==`);
   const credencial = lerCredencial();
-  navegador = await chromium.launch({ channel: cfg.canal, headless: escondido || !cfg.visivel });
+  navegador = await chromium.launch({ channel: cfg.canal, headless: false, args: minimizado ? ["--start-minimized"] : [] });
   const contexto = await navegador.newContext({ viewport: { width: 1366, height: 800 }, locale: "pt-BR", acceptDownloads: true });
   pagina = await contexto.newPage();
   pagina.setDefaultTimeout(cfg.tempoLimiteMs);

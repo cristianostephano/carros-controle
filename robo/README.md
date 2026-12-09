@@ -11,7 +11,7 @@ Este robô roda no **Windows do seu computador**, separado do site. Ele abre o n
 |---|---|
 | `npm run teste:caminho` | Só entra e chega a Relatórios > Percursos. Não exporta nada. |
 | `npm run coletar` | Coleta completa, com a janela do Edge visível. |
-| `npm run coletar -- --escondido` | Coleta completa sem janela (é como o agendador roda). |
+| `npm run coletar -- --minimizado` | Coleta completa com a janela do Edge minimizada (é como o agendador roda). |
 | `npm run inspecionar` | Anota os tipos de controle da tela, sem selecionar nada (para diagnóstico). |
 | `npm test` | Roda os testes automáticos. |
 
@@ -27,6 +27,9 @@ O arquivo baixado vai para `Documents\raiar-restrito\entrada-mobi7` (fora do One
 - O e-mail é opcional e fica só neste computador (`config\local.json`, fora do Git). Sem ele, o aviso de falha é só o balão do Windows.
 - O aviso de e-mail sai pelo **Outlook instalado neste computador**. Se não houver Outlook, só aparece o balão.
 - Para remover: `Unregister-ScheduledTask -TaskName "Raiar - Coleta Mobi7" -Confirm:$false`
+
+## Por que o Edge abre uma janela
+O Mobi7 **bloqueia o navegador sem janela** (erro 403), então o robô usa uma janela de verdade do Edge, **minimizada** no agendamento. Durante cerca de um minuto aparece um ícone do Edge na barra de tarefas. O robô **não tenta disfarçar** nada para passar por esse bloqueio.
 
 ## O que acontece quando falha
 O robô anota o motivo no log, grava `logs\ultima_execucao.json` (só a data e o resultado), tira uma foto da tela em `logs\falha.png` e mostra um **balão do Windows** (e envia o e-mail, se configurado). A mensagem **nunca leva dado pessoal**. A foto fica só neste computador: apague depois de usar.

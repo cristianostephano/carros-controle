@@ -18,8 +18,11 @@ async function esperar(promessa, mensagem) {
 /** Login em duas etapas: e-mail e "Continuar", depois a senha. */
 export async function entrar(page, { usuario, senha }, cfg, registrar) {
   registrar("Abrindo a tela de login do Mobi7.");
-  await esperar(page.goto(cfg.urlLogin, { waitUntil: "domcontentloaded", timeout: cfg.tempoLimiteMs }),
+  const resposta = await esperar(page.goto(cfg.urlLogin, { waitUntil: "domcontentloaded", timeout: cfg.tempoLimiteMs }),
     "Não foi possível abrir o site do Mobi7 (sem internet ou site fora do ar).");
+  if (resposta && resposta.status() === 403) {
+    throw new ErroRobo("O Mobi7 recusou o acesso (erro 403). Isso acontece com navegador sem janela: rode com a janela do Edge (visível ou minimizada).");
+  }
 
   const campoEmail = page.locator('input[type="text"], input[type="email"]').first();
   await esperar(campoEmail.waitFor({ timeout: cfg.tempoLimiteMs }),
