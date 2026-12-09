@@ -205,7 +205,7 @@ export function nomesDeExibicao(nomes) {
   for (const n of nomes) cont.set(primeiroNome(n), (cont.get(primeiroNome(n)) ?? 0) + 1);
   const saida = new Map();
   for (const n of nomes) {
-    const partes = n.trim().split(/s+/);
+    const partes = n.trim().split(/\s+/);
     const base = primeiroNome(n);
     saida.set(n, cont.get(base) > 1 && partes.length > 1 ? `${base} ${partes[partes.length - 1][0].toUpperCase()}.` : base);
   }
