@@ -43,15 +43,9 @@ O arquivo `dev.db` antigo (SQLite) foi substituído pelo Supabase e fica na past
 
 ## Regras de negócio e testes
 
-As regras ficam no arquivo , não no código: horário de trabalho (06h às 20h), expediente (08h às 18h), dias do ciclo mensal (21 a 20, com 2 dias para o vendedor ajustar) e quais tipos de feriado contam. Para mudar uma regra, edite esse arquivo e publique. Se um valor estiver inválido, o sistema avisa com uma mensagem clara.
+As regras ficam no arquivo `config/regras.json`, não no código: horário de trabalho (06h às 20h), expediente (08h às 18h), dias do ciclo mensal (21 a 20, com 2 dias para o vendedor ajustar) e quais tipos de feriado contam. Para mudar uma regra, edite esse arquivo e publique. Se um valor estiver inválido, o sistema avisa com uma mensagem clara.
 
-Para conferir que as regras continuam corretas depois de qualquer mudança, rode Unknown command: "test"
-
-
-Did you mean this?
-  npm test # Test a package
-To see a list of supported npm commands, run:
-  npm help.
+Para conferir que as regras continuam corretas depois de qualquer mudança, rode `npm test`.
 
 ## O que ainda não existe (fora do escopo da primeira versão)
 
