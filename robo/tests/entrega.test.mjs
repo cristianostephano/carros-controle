@@ -4,7 +4,7 @@ import { mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
-import { classificar, carregarRegras, criarMapaFeriados, entregar, nomeArquivoSeguro, primeiroNome } from "../src/entrega.mjs";
+import { classificar, carregarRegras, criarMapaFeriados, entregar, nomeArquivoSeguro, primeiroNome, nomesDeExibicao } from "../src/entrega.mjs";
 
 const regras = carregarRegras();
 const U = (a, m, d, h, mi) => new Date(Date.UTC(a, m - 1, d, h, mi, 0));
@@ -86,4 +86,11 @@ test("entrega: uma planilha por vendedor, sem repetir, preservando respostas e s
   const texto = JSON.stringify(linhas);
   assert.ok(!texto.includes("Ficticia"), "resumo não pode ter endereço");
   assert.ok(!texto.includes("Teste"), "resumo só tem primeiro nome");
+});
+
+test("nomes repetidos no resumo ganham a inicial do sobrenome", () => {
+  const m = nomesDeExibicao(["Bruno Souza", "Bruno Lima", "Ana Costa"]);
+  assert.equal(m.get("Bruno Souza"), "Bruno S.");
+  assert.equal(m.get("Bruno Lima"), "Bruno L.");
+  assert.equal(m.get("Ana Costa"), "Ana");
 });

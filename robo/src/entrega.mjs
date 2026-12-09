@@ -199,8 +199,22 @@ export function primeiroNome(nome) {
 // Resposta do vendedor vale; sem resposta, vale a classificação automática.
 const finalDe = (l) => (l.resposta === "Pessoal" || l.resposta === "Profissional" ? l.resposta : l.auto);
 
+// Nome de exibição do resumo: primeiro nome; se dois vendedores tiverem o mesmo, acrescenta a inicial do sobrenome.
+export function nomesDeExibicao(nomes) {
+  const cont = new Map();
+  for (const n of nomes) cont.set(primeiroNome(n), (cont.get(primeiroNome(n)) ?? 0) + 1);
+  const saida = new Map();
+  for (const n of nomes) {
+    const partes = n.trim().split(/s+/);
+    const base = primeiroNome(n);
+    saida.set(n, cont.get(base) > 1 && partes.length > 1 ? `${base} ${partes[partes.length - 1][0].toUpperCase()}.` : base);
+  }
+  return saida;
+}
+
 export function montarResumo(porVendedor) {
   const saida = [];
+  const exibir = nomesDeExibicao([...porVendedor.keys()]);
   for (const [nome, linhas] of porVendedor) {
     const meses = new Map();
     for (const l of linhas.values()) {
@@ -212,7 +226,7 @@ export function montarResumo(porVendedor) {
       meses.set(mes, m);
     }
     for (const [mes, m] of [...meses].sort()) {
-      saida.push({ vendedor: primeiroNome(nome), mes, viagens: m.viagens, km: m.km, pessoal: m.pessoal, profissional: m.km - m.pessoal });
+      saida.push({ vendedor: exibir.get(nome), mes, viagens: m.viagens, km: m.km, pessoal: m.pessoal, profissional: m.km - m.pessoal });
     }
   }
   return saida;
