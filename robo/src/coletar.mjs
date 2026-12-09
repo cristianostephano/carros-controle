@@ -15,6 +15,7 @@ import { avisarFalha } from "./notificar.mjs";
 import { escolherPeriodo } from "./periodo.mjs";
 import { entregar } from "./entrega.mjs";
 import { maisRecente, pastaEntregaConfigurada } from "./entregar.mjs";
+import { enviarAoSite, lerSiteConfigurado } from "./enviar.mjs";
 
 const cfg = carregarConfig();
 const local = carregarLocal();
@@ -72,18 +73,38 @@ try {
   await baixarArquivo(pagina, contexto, id, cfg, registrar);
   limparAntigos(cfg, registrar);
 
+  // As duas entregas são independentes: se uma falhar, a outra ainda roda; no fim, qualquer falha marca a execução como
+  // falha, e a próxima coleta pede os dias que faltaram.
+  const arquivoBaixado = maisRecente(cfg.pastaEntrada);
+  const falhasEntrega = [];
+  const primeiraLinha = (e) => (e?.message ?? "sem detalhe").split("\n")[0];
+
   const pastaEntrega = pastaEntregaConfigurada();
   if (pastaEntrega) {
     try {
-      const r = await entregar({ arquivoPercursos: maisRecente(cfg.pastaEntrada), pastaEntrega });
-      registrar(`Entrega: ${r.vendedores} vendedor(es), ${r.viagensNovas} viagem(ns) nova(s), ${r.ignoradasHoje} de hoje ignorada(s).`);
+      const r = await entregar({ arquivoPercursos: arquivoBaixado, pastaEntrega });
+      registrar(`Planilhas: ${r.vendedores} vendedor(es), ${r.viagensNovas} viagem(ns) nova(s), ${r.ignoradasHoje} de hoje ignorada(s).`);
       if (r.falhas.length) throw new Error(`${r.falhas.length} planilha(s) não puderam ser gravadas (estão abertas?)`);
     } catch (e) {
-      throw new ErroRobo("A coleta funcionou, mas a entrega das planilhas falhou: " + (e?.message ?? "sem detalhe").split("\n")[0]);
+      falhasEntrega.push("planilhas: " + primeiraLinha(e));
     }
   } else {
-    registrar('Entrega desligada: defina "pasta_entrega" em config/local.json para gerar as planilhas por vendedor.');
+    registrar('Planilhas desligadas: defina "pasta_entrega" em config/local.json para gerar as planilhas por vendedor.');
   }
+
+  const siteUrl = lerSiteConfigurado();
+  if (siteUrl) {
+    try {
+      const r = await enviarAoSite({ arquivoPercursos: arquivoBaixado, url: siteUrl, pastaTemporaria: cfg.pastaEntrada });
+      registrar(r.enviado ? `Site: enviado (${r.resumo}).` : `Site: nada enviado (${r.motivo}).`);
+    } catch (e) {
+      falhasEntrega.push("site: " + primeiraLinha(e));
+    }
+  } else {
+    registrar('Envio ao site desligado: defina "site_url" em config/local.json.');
+  }
+
+  if (falhasEntrega.length) throw new ErroRobo("A coleta funcionou, mas a entrega falhou (" + falhasEntrega.join("; ") + ").");
 
   registrar("RESULTADO: coleta concluída com sucesso.");
   guardarStatus("sucesso", statusAnterior);

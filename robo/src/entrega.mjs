@@ -150,6 +150,43 @@ export async function lerPercursos(caminho) {
   return viagens;
 }
 
+/**
+ * Copia a planilha do Mobi7 SEM as linhas que não devem seguir adiante (apelidos excluídos e viagens de hoje).
+ * É essa cópia que vai para o site; a original continua só na pasta restrita deste computador.
+ */
+export async function filtrarPlanilha(origem, destino, { ignorar = ignorarConfigurados(), hoje = new Date() } = {}) {
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.readFile(origem);
+  const aba = wb.worksheets[0];
+  if (!aba) throw new Error("A planilha não tem nenhuma aba.");
+  const col = new Map();
+  aba.getRow(1).eachCell((c, n) => col.set(norm(c.value), n));
+  if (!col.has("apelido") || !col.has("datainicio")) throw new Error("A planilha não tem o formato esperado do Mobi7.");
+  const diaHoje = Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  let mantidas = 0;
+  let removidas = 0;
+  for (let r = aba.rowCount; r >= 2; r--) {
+    const linha = aba.getRow(r);
+    const apelido = texto(linha.getCell(col.get("apelido")).value);
+    const dataTxt = texto(linha.getCell(col.get("datainicio")).value);
+    let hojeOuDepois = false;
+    try {
+      const [d, m, ano] = dataTxt.split("/").map(Number);
+      hojeOuDepois = Date.UTC(ano, m - 1, d) >= diaHoje;
+    } catch {
+      /* data ilegível: segue e o site descarta */
+    }
+    if (deveIgnorar(apelido, ignorar) || hojeOuDepois) {
+      aba.spliceRows(r, 1);
+      removidas++;
+    } else if (apelido || dataTxt) {
+      mantidas++;
+    }
+  }
+  await wb.xlsx.writeFile(destino);
+  return { mantidas, removidas };
+}
+
 // ---------- planilha por vendedor ----------
 const COLUNAS = [
   { chave: "chave", titulo: "Chave", largura: 4, oculta: true },
