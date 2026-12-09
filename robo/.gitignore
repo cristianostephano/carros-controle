@@ -3,3 +3,4 @@ logs/
 saida/
 *.cred
 *.xlsx
+config/local.json

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { emailValido } from "./notificar.mjs";
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -48,6 +49,17 @@ export function validarConfig(bruto, env = process.env) {
     throw new Error('config/mobi7.json: "retencao.dias_arquivo_bruto" deve ser um número inteiro entre 1 e 90.');
   }
   return cfg;
+}
+
+/** Ajustes só deste computador (config/local.json, fora do Git): hoje só o e-mail do aviso de falha. */
+export function carregarLocal(caminho = join(RAIZ, "config", "local.json")) {
+  try {
+    const bruto = JSON.parse(readFileSync(caminho, "utf8"));
+    const email = typeof bruto.alerta_email === "string" ? bruto.alerta_email.trim() : "";
+    return { alertaEmail: emailValido(email) ? email : "" };
+  } catch {
+    return { alertaEmail: "" };
+  }
 }
 
 export function carregarConfig() {

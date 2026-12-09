@@ -1,23 +1,37 @@
 // Coleta completa do relatório de Percursos do Mobi7 (SOMENTE LEITURA):
-// entra, pede a exportação (grupo de veículos + período), espera o aviso do sininho, baixa o Excel para a pasta
-// restrita, confere se é uma planilha e apaga arquivos brutos antigos. Não altera nada no Mobi7.
-// Uso:  npm run coletar
+// entra, pede a exportação (grupo de veículos + período), espera o aviso do sininho, abre a setinha e baixa o Excel para a
+// pasta restrita, confere se é uma planilha e apaga arquivos brutos antigos. Não altera nada no Mobi7.
+// Uso:  npm run coletar                (com a janela do Edge visível, bom para conferir)
+//       npm run coletar -- --escondido (sem janela; é como o agendador roda)
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
-import { carregarConfig } from "./config.mjs";
+import { carregarConfig, carregarLocal } from "./config.mjs";
 import { criarLog } from "./log.mjs";
 import { lerCredencial } from "./cofre.mjs";
 import { entrar, irParaRelatorio, pedirExportacao, esperarAviso, baixarArquivo, limparAntigos, ErroRobo } from "./mobi7.mjs";
+import { avisarFalha } from "./notificar.mjs";
 
 const cfg = carregarConfig();
+const local = carregarLocal();
+const escondido = process.argv.includes("--escondido");
 const registrar = criarLog(cfg.pastaLogs);
 let navegador;
 let pagina;
 
+function guardarStatus(resultado) {
+  // Só o momento e o resultado, sem dado de pessoa. Serve para o painel mostrar "dados atualizados em...".
+  try {
+    writeFileSync(join(cfg.pastaLogs, "ultima_execucao.json"), JSON.stringify({ quando: new Date().toISOString(), resultado }) + "\n", "utf8");
+  } catch {
+    // não pode derrubar a coleta
+  }
+}
+
 try {
-  registrar("== Coleta do relatório de Percursos ==");
+  registrar(`== Coleta do relatório de Percursos${escondido ? " (modo escondido)" : ""} ==`);
   const credencial = lerCredencial();
-  navegador = await chromium.launch({ channel: cfg.canal, headless: !cfg.visivel });
+  navegador = await chromium.launch({ channel: cfg.canal, headless: escondido || !cfg.visivel });
   const contexto = await navegador.newContext({ viewport: { width: 1366, height: 800 }, locale: "pt-BR", acceptDownloads: true });
   pagina = await contexto.newPage();
   pagina.setDefaultTimeout(cfg.tempoLimiteMs);
@@ -32,9 +46,11 @@ try {
   limparAntigos(cfg, registrar);
 
   registrar("RESULTADO: coleta concluída com sucesso.");
+  guardarStatus("sucesso");
 } catch (erro) {
   const mensagem = erro instanceof ErroRobo ? erro.message : "Erro inesperado: " + (erro?.message ?? "sem detalhe").split("\n")[0];
   registrar("FALHA: " + mensagem);
+  guardarStatus("falha");
   try {
     const foto = join(cfg.pastaLogs, "falha.png");
     await pagina?.screenshot({ path: foto });
@@ -42,6 +58,12 @@ try {
   } catch {
     // sem foto, só o registro acima
   }
+  const aviso = await avisarFalha({
+    titulo: "Raiar: a coleta do Mobi7 falhou",
+    texto: mensagem + " Veja robo\\logs\\execucao.log.",
+    emailPara: local.alertaEmail,
+  });
+  registrar(`Aviso de falha: balão=${aviso.balao ? "mostrado" : "não mostrado"}, e-mail=${local.alertaEmail ? (aviso.email ? "enviado" : "não enviado") : "não configurado"}.`);
   process.exitCode = 1;
 } finally {
   await navegador?.close();
