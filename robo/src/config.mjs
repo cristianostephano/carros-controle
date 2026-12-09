@@ -29,6 +29,8 @@ export function validarConfig(bruto, env = process.env) {
     tempoLimiteMs: Number(bruto?.navegador?.tempo_limite_segundos) * 1000,
     relatorio: exigirTexto(bruto?.relatorio?.nome, "relatorio.nome"),
     grupoVeiculos: exigirTexto(bruto?.relatorio?.grupo_veiculos, "relatorio.grupo_veiculos"),
+    periodo: exigirTexto(bruto?.coleta?.periodo, "coleta.periodo"),
+    esperaAvisoMs: Number(bruto?.coleta?.espera_aviso_segundos) * 1000,
     pastaEntrada: expandirVariaveis(exigirTexto(bruto?.pastas?.entrada, "pastas.entrada"), env),
     pastaLogs: exigirTexto(bruto?.pastas?.logs, "pastas.logs"),
     diasArquivoBruto: Number(bruto?.retencao?.dias_arquivo_bruto),
@@ -38,6 +40,9 @@ export function validarConfig(bruto, env = process.env) {
   }
   if (!(cfg.tempoLimiteMs >= 10000 && cfg.tempoLimiteMs <= 300000)) {
     throw new Error('config/mobi7.json: "navegador.tempo_limite_segundos" deve ficar entre 10 e 300.');
+  }
+  if (!(cfg.esperaAvisoMs >= 30000 && cfg.esperaAvisoMs <= 1800000)) {
+    throw new Error('config/mobi7.json: "coleta.espera_aviso_segundos" deve ficar entre 30 e 1800.');
   }
   if (!Number.isInteger(cfg.diasArquivoBruto) || cfg.diasArquivoBruto < 1 || cfg.diasArquivoBruto > 90) {
     throw new Error('config/mobi7.json: "retencao.dias_arquivo_bruto" deve ser um número inteiro entre 1 e 90.');

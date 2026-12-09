@@ -18,6 +18,12 @@
     "grupo_veiculos": "Vendas"
   },
 
+  "coleta": {
+    "_explicacao": "Período escolhido na janela Exportar relatório (um dos atalhos do Mobi7: Hoje, Ontem, Últimos 7 dias, Semana passada, Últimos 30 dias, Mês passado) e quanto tempo esperar o aviso de arquivo pronto.",
+    "periodo": "Ontem",
+    "espera_aviso_segundos": 300
+  },
+
   "pastas": {
     "_explicacao": "Pasta restrita fora do OneDrive. %USERPROFILE% vira a sua pasta de usuário do Windows.",
     "entrada": "%USERPROFILE%\\Documents\\raiar-restrito\\entrada-mobi7",
