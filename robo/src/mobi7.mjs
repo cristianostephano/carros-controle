@@ -172,25 +172,69 @@ function pareceExcel(caminho) {
   return b.toString("latin1") === "PK";
 }
 
-/** Clica em baixar no aviso, grava o arquivo na pasta restrita e confere se parece um Excel. */
+/** Anota os botões do cartão do aviso (só tipo, número e rótulo curto; o cartão não tem dado de pessoa). */
+async function descreverCartao(cartao, registrar, titulo) {
+  const linhas = await cartao
+    .evaluate((el) =>
+      [...el.querySelectorAll("button,a,mat-icon")].map((e) => {
+        const visivel = !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
+        const texto = (e.innerText || "").trim().replace(/\s+/g, " ").slice(0, 25);
+        return [e.tagName.toLowerCase(), e.id ? e.id.replace(/[0-9a-f-]{20,}/g, "<id>") : "", String(e.className || "").slice(0, 35), texto, visivel ? "visível" : "oculto"].join(" | ");
+      })
+    )
+    .catch(() => []);
+  registrar(`--- ${titulo} (${linhas.length} itens) ---`);
+  for (const l of linhas.slice(0, 20)) registrar("  " + l);
+}
+
+/**
+ * Abre a setinha para baixo do cartão do aviso e aperta o download, como uma pessoa faria; grava o arquivo na pasta
+ * restrita e confere se parece um Excel.
+ */
 export async function baixarArquivo(pagina, contexto, id, cfg, registrar) {
   mkdirSync(cfg.pastaEntrada, { recursive: true });
   const d = new Date();
   const p2 = (n) => String(n).padStart(2, "0");
   const nome = `percursos_${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.xlsx`;
   const destino = join(cfg.pastaEntrada, nome);
+  const limite = { timeout: cfg.tempoLimiteMs };
+
+  const cartao = pagina.locator("div.px-16", { has: pagina.locator("#custom-button-" + id) }).last();
+  await esperar(cartao.waitFor(limite), "Não achei o cartão do aviso de arquivo pronto.");
+
+  registrar("Abrindo a setinha do aviso.");
+  await esperar(cartao.locator('button[id^="toggle-card-"]').first().click(limite), "Não consegui abrir a setinha do aviso.");
+  await pagina.waitForTimeout(1500);
+  await descreverCartao(cartao, registrar, "Botões do aviso depois de abrir a setinha");
 
   const baixou = new Promise((resolve) => {
     const ligar = (pg) => pg.once("download", resolve);
     ligar(pagina);
     contexto.on("page", ligar);
   });
-  registrar("Clicando em baixar no aviso.");
-  await esperar(pagina.locator("#custom-button-" + id).click({ timeout: cfg.tempoLimiteMs }), "Não consegui clicar no botão de baixar do aviso.");
-  const download = await esperar(
-    Promise.race([baixou, new Promise((_, rej) => setTimeout(() => rej(new Error("tempo")), cfg.tempoLimiteMs))]),
-    "O download não começou depois do clique."
-  );
+  const candidatos = [
+    cartao.getByRole("button", { name: /download|baixar/i }),
+    cartao.locator("a[href], a[download]"),
+    pagina.locator("#custom-button-" + id),
+  ];
+
+  let download = null;
+  for (const candidato of candidatos) {
+    const alvo = candidato.first();
+    if (!(await alvo.isVisible().catch(() => false))) continue;
+    registrar("Apertando o botão de download.");
+    try {
+      await alvo.click({ timeout: 10000 });
+    } catch {
+      continue;
+    }
+    download = await Promise.race([baixou, new Promise((r) => setTimeout(() => r(null), 20000))]);
+    if (download) break;
+  }
+  if (!download) {
+    await descreverCartao(cartao, registrar, "Botões do aviso no momento da falha");
+    throw new ErroRobo("Abri o aviso, mas não achei um botão de download que iniciasse o arquivo.");
+  }
   await download.saveAs(destino);
 
   const kb = Math.round(statSync(destino).size / 1024);
