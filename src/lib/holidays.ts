@@ -1,18 +1,18 @@
 import Holidays from "date-holidays";
+import { REGRAS } from "@/lib/config/regras";
 
 const hd = new Holidays("BR");
 
 /**
- * Só considera feriados nacionais "public" (Ano Novo, Tiradentes, etc.) como sem
- * expediente. Feriados móveis do tipo "optional"/"bank" (ex: Carnaval, Corpus
- * Christi) não bloqueiam dia útil por padrão — ajustar aqui quando a gestão
- * decidir como tratar esses dias facultativos.
+ * Só considera como sem expediente os tipos de feriado listados em config/regras.json (por padrão só
+ * "public": Ano Novo, Tiradentes etc.). Carnaval e Corpus Christi são "bank"/"optional" e entram se
+ * a gestão incluir esses tipos no arquivo de regras.
  */
 export function isNationalHoliday(date: Date): boolean {
   const result = hd.isHoliday(date);
   if (!result) return false;
   const list = Array.isArray(result) ? result : [result];
-  return list.some((h) => h.type === "public");
+  return list.some((h) => REGRAS.feriadosTipos.includes(h.type));
 }
 
 export function isBusinessDay(date: Date): boolean {

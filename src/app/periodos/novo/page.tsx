@@ -1,16 +1,20 @@
 import { createPeriod, generateMonthlyPeriod } from "@/app/periodos/actions";
+import { REGRAS } from "@/lib/config/regras";
+
+const dd = (n: number) => String(n).padStart(2, "0");
 
 export default function NovoPeriodoPage() {
+  const { diaInicio, diaFim, diasParaAjustar } = REGRAS.ciclo;
   return (
     <div className="mx-auto max-w-lg px-6 py-8">
       <h1 className="mb-6 text-xl font-semibold">Novo período</h1>
 
       <div className="mb-8 rounded-md border bg-white p-6">
-        <h2 className="mb-1 text-base font-semibold">Gerar o ciclo mensal do RH (21 a 20)</h2>
+        <h2 className="mb-1 text-base font-semibold">Gerar o ciclo mensal do RH ({diaInicio} a {diaFim})</h2>
         <p className="mb-4 text-sm text-zinc-500">
-          Escolha o mês de fechamento. Ex.: &ldquo;novembro&rdquo; cria o período de 21/10 a 20/11. Os vendedores
-          têm até o dia 22 para ajustar, e o fechamento é no dia 23 (entrega ao RH no próximo dia útil se cair em
-          fim de semana ou feriado).
+          Escolha o mês de fechamento. Ex.: &ldquo;novembro&rdquo; cria o período de {dd(diaInicio)}/10 a {dd(diaFim)}/11. Os
+          vendedores têm até o dia {diaFim + diasParaAjustar} para ajustar, e o fechamento é no dia {diaFim + diasParaAjustar + 1}{" "}
+          (entrega ao RH no próximo dia útil se cair em fim de semana ou feriado).
         </p>
         <form action={generateMonthlyPeriod} className="flex items-end gap-3">
           <label className="flex flex-1 flex-col gap-1 text-sm">

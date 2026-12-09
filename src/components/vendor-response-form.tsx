@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import { formatDateBR, formatTimeBR } from "@/lib/dates";
 import { submitResponses, type TripResponse } from "@/app/vendedor/[token]/actions";
+import { marginLabel } from "@/lib/classification/margin";
+import { REGRAS, formatHora } from "@/lib/config/regras";
 
 export type ResponseTripRow = {
   id: string;
@@ -30,26 +32,6 @@ const CLASSIFICATION_LABEL: Record<string, string> = {
 };
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-
-// Expediente normal (08h às 18h). O horário de trabalho vai de 06h a 20h: as 2h antes e depois do
-// expediente são a "margem de segurança", onde é comum o trajeto já ser fora do trabalho.
-const EXPEDIENTE_START = 8 * 60;
-const EXPEDIENTE_END = 18 * 60;
-
-function minutesOfDay(date: Date): number {
-  return date.getUTCHours() * 60 + date.getUTCMinutes();
-}
-
-// Só trajetos que o sistema marcou como profissionais e que tocam a margem (antes das 08h ou depois das 18h).
-function marginLabel(r: ResponseTripRow): string | null {
-  if (r.autoClassification !== "PROFISSIONAL") return null;
-  const before = minutesOfDay(r.startDateTime) < EXPEDIENTE_START;
-  const after = minutesOfDay(r.endDateTime) > EXPEDIENTE_END;
-  if (before && after) return "Antes das 08h e depois das 18h";
-  if (before) return "Antes do expediente (06h–08h)";
-  if (after) return "Depois do expediente (18h–20h)";
-  return null;
-}
 
 // Endereço curto (rua e número) para caber numa linha; o completo fica no "title".
 function shortAddress(address: string | null): string {
@@ -213,8 +195,9 @@ export function VendorResponseForm({ token, rows }: { token: string; rows: Respo
 
       {tab === "MARGEM" && (
         <p className="mb-3 text-xs text-zinc-500">
-          Trajetos feitos entre 06h e 08h ou entre 18h e 20h. O sistema os marcou como profissionais por estarem
-          na margem de segurança, mas confira: se algum não foi trabalho, troque para Pessoal.
+          Trajetos feitos entre {formatHora(REGRAS.horarioTrabalho.inicioMin)} e {formatHora(REGRAS.expediente.inicioMin)} ou
+          entre {formatHora(REGRAS.expediente.fimMin)} e {formatHora(REGRAS.horarioTrabalho.fimMin)}. O sistema os marcou como
+          profissionais por estarem na margem de segurança, mas confira: se algum não foi trabalho, troque para Pessoal.
         </p>
       )}
 

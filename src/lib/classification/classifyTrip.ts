@@ -1,5 +1,6 @@
 import { dateKeyUTC, getBusinessWindow, minutesOfDayUTC, type HolidayInfo } from "./businessHours";
 import { sameCalendarDayUTC } from "@/lib/dates";
+import { formatHora } from "@/lib/config/regras";
 
 export type AutoClassification = "PROFISSIONAL" | "PESSOAL" | "EM_ANALISE" | "NAO_CLASSIFICADO";
 
@@ -15,14 +16,8 @@ function weekdayName(date: Date): string {
   return date.getUTCDay() === 0 ? "domingo" : "sábado";
 }
 
-function hhmm(minutes: number): string {
-  const h = String(Math.floor(minutes / 60)).padStart(2, "0");
-  const m = minutes % 60;
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
-}
-
 // Regra: fim de semana e feriado são pessoais; em dia útil, só o que fica inteiro dentro do
-// horário de trabalho (padrão 06h às 20h) é profissional. Qualquer parte fora do horário é pessoal.
+// horário de trabalho (config/regras.json) é profissional. Qualquer parte fora do horário é pessoal.
 function classifySameDayTrip(start: Date, end: Date, holidayMap: HolidayMap): ClassificationResult {
   const holiday = holidayMap.get(dateKeyUTC(start)) ?? null;
   const window = getBusinessWindow(start, holiday);
@@ -42,7 +37,7 @@ function classifySameDayTrip(start: Date, end: Date, holidayMap: HolidayMap): Cl
   const inside =
     startMin >= window.startMinutes && startMin <= window.endMinutes &&
     endMin >= window.startMinutes && endMin <= window.endMinutes;
-  const label = `${hhmm(window.startMinutes)} às ${hhmm(window.endMinutes)}`;
+  const label = `${formatHora(window.startMinutes)} às ${formatHora(window.endMinutes)}`;
 
   return inside
     ? { classification: "PROFISSIONAL", reason: `Dentro do horário de trabalho (${label})` }

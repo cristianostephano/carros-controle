@@ -1,0 +1,27 @@
+{
+  "_leia-me": "Regras de negócio do sistema. Para mudar uma regra, altere aqui e não no código. Horários no formato HH:MM. Nenhum dado de pessoa fica neste arquivo.",
+
+  "horario_trabalho": {
+    "_explicacao": "Viagem de dia útil inteira dentro desta faixa é profissional. Qualquer parte fora dela é pessoal.",
+    "inicio": "06:00",
+    "fim": "20:00"
+  },
+
+  "expediente": {
+    "_explicacao": "Expediente normal. O que fica entre o horário de trabalho e o expediente (06h-08h e 18h-20h) é a margem de segurança, mostrada na aba Revisar horário.",
+    "inicio": "08:00",
+    "fim": "18:00"
+  },
+
+  "ciclo_mensal": {
+    "_explicacao": "Período do relatório do RH: do dia_inicio do mês anterior ao dia_fim do mês de fechamento. Os vendedores têm dias_para_ajustar dias depois do dia_fim.",
+    "dia_inicio": 21,
+    "dia_fim": 20,
+    "dias_para_ajustar": 2
+  },
+
+  "feriados": {
+    "_explicacao": "Tipos de feriado que contam como dia sem expediente. 'public' são os feriados nacionais. Carnaval e Corpus Christi são do tipo 'bank'/'optional' e só passam a contar se você incluir o tipo aqui. A mudança vale para anos ainda não carregados no sistema.",
+    "tipos_considerados": ["public"]
+  }
+}

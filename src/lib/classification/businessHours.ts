@@ -1,3 +1,5 @@
+import { REGRAS } from "@/lib/config/regras";
+
 export type TimeWindow = { startMinutes: number; endMinutes: number };
 
 export type HolidayInfo = {
@@ -6,9 +8,9 @@ export type HolidayInfo = {
   customWindow: TimeWindow | null;
 };
 
-// Horário de trabalho padrão de todos os vendedores: expediente (08h-18h) com 2h de folga antes e depois.
-export const WORK_START_MINUTES = 6 * 60;
-export const WORK_END_MINUTES = 20 * 60;
+// Horário de trabalho padrão de todos os vendedores (vem de config/regras.json).
+export const WORK_START_MINUTES = REGRAS.horarioTrabalho.inicioMin;
+export const WORK_END_MINUTES = REGRAS.horarioTrabalho.fimMin;
 const DEFAULT_WINDOW: TimeWindow = { startMinutes: WORK_START_MINUTES, endMinutes: WORK_END_MINUTES };
 
 export function dateKeyUTC(date: Date): string {

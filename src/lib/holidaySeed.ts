@@ -1,4 +1,5 @@
 import Holidays from "date-holidays";
+import { REGRAS } from "@/lib/config/regras";
 import { prisma } from "@/lib/prisma";
 
 const hd = new Holidays("BR");
@@ -17,7 +18,7 @@ export async function ensureNationalHolidaysSeeded(year: number): Promise<void> 
   });
   if (existing > 0) return;
 
-  const holidays = hd.getHolidays(year).filter((h) => h.type === "public");
+  const holidays = hd.getHolidays(year).filter((h) => REGRAS.feriadosTipos.includes(h.type));
 
   const rows = holidays.map((h) => {
     const [y, m, d] = h.date.split(" ")[0].split("-").map(Number);
