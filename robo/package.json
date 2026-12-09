@@ -6,6 +6,7 @@
   "description": "Robô de coleta (somente leitura) do relatório de Percursos do Mobi7. Roda no Windows, separado do site.",
   "scripts": {
     "teste:caminho": "node src/testar_caminho.mjs",
+    "inspecionar": "node src/inspecionar.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
