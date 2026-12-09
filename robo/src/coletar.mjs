@@ -13,6 +13,8 @@ import { lerCredencial } from "./cofre.mjs";
 import { entrar, irParaRelatorio, pedirExportacao, esperarAviso, baixarArquivo, limparAntigos, ErroRobo } from "./mobi7.mjs";
 import { avisarFalha } from "./notificar.mjs";
 import { escolherPeriodo } from "./periodo.mjs";
+import { entregar } from "./entrega.mjs";
+import { maisRecente, pastaEntregaConfigurada } from "./entregar.mjs";
 
 const cfg = carregarConfig();
 const local = carregarLocal();
@@ -69,6 +71,19 @@ try {
   const id = await esperarAviso(pagina, inicio, cfg, registrar);
   await baixarArquivo(pagina, contexto, id, cfg, registrar);
   limparAntigos(cfg, registrar);
+
+  const pastaEntrega = pastaEntregaConfigurada();
+  if (pastaEntrega) {
+    try {
+      const r = await entregar({ arquivoPercursos: maisRecente(cfg.pastaEntrada), pastaEntrega });
+      registrar(`Entrega: ${r.vendedores} vendedor(es), ${r.viagensNovas} viagem(ns) nova(s), ${r.ignoradasHoje} de hoje ignorada(s).`);
+      if (r.falhas.length) throw new Error(`${r.falhas.length} planilha(s) não puderam ser gravadas (estão abertas?)`);
+    } catch (e) {
+      throw new ErroRobo("A coleta funcionou, mas a entrega das planilhas falhou: " + (e?.message ?? "sem detalhe").split("\n")[0]);
+    }
+  } else {
+    registrar('Entrega desligada: defina "pasta_entrega" em config/local.json para gerar as planilhas por vendedor.');
+  }
 
   registrar("RESULTADO: coleta concluída com sucesso.");
   guardarStatus("sucesso", statusAnterior);
