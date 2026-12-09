@@ -4,7 +4,7 @@
 // - O que o vendedor já respondeu (colunas "Sua resposta" e "Observação") NUNCA é apagado.
 // - O dia de hoje não entra (o dia ainda não terminou).
 // - Gera também um resumo geral SEM endereços, só primeiro nome e totais, para diretoria/RH.
-import { existsSync, readFileSync, renameSync, mkdirSync, unlinkSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, mkdirSync, unlinkSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import ExcelJS from "exceljs";
@@ -301,7 +301,17 @@ export async function entregar({ arquivoPercursos, pastaEntrega, regras = carreg
       falhas.push(`${primeiroNome(vendedor)}: ${e.message}`);
     }
   }
-  await gravarResumo(join(pastaEntrega, "Resumo geral.xlsx"), montarResumo(porVendedor));
+  // O resumo considera TODAS as planilhas da pasta (inclusive de quem não teve viagem nesta coleta).
+  const todos = new Map();
+  for (const arq of readdirSync(pastaEntrega)) {
+    if (!arq.toLowerCase().endsWith(".xlsx") || arq.startsWith("Resumo") || arq.startsWith("~$")) continue;
+    try {
+      todos.set(arq.slice(0, -5), await lerExistente(join(pastaEntrega, arq)));
+    } catch (e) {
+      falhas.push(`${primeiroNome(arq)}: não consegui ler para o resumo`);
+    }
+  }
+  await gravarResumo(join(pastaEntrega, "Resumo geral.xlsx"), montarResumo(todos));
   return { vendedores: grupos.size, viagensLidas: todas.length, viagensNovas: novas, ignoradasHoje: todas.length - viagens.length, falhas };
 }
 
