@@ -116,6 +116,8 @@ model Salesperson {
   displayName String?
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
+  // Link fixo e pessoal do vendedor (/vendedor/<accessToken>): mostra sempre o ciclo em andamento.
+  accessToken String?  @unique
 
   trips Trip[]
   links SalespersonAccessLink[]

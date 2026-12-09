@@ -67,6 +67,18 @@ export function ignorarConfigurados(caminho = join(RAIZ_PROJETO, "robo", "config
   }
 }
 
+// Primeiro dia que entra no sistema ("data_inicial": "2026-12-01" em config/local.json). Viagens anteriores são descartadas.
+// Retorna milissegundos (UTC, meia-noite) ou 0 quando não há data configurada.
+export function dataInicialConfigurada(caminho = join(RAIZ_PROJETO, "robo", "config", "local.json")) {
+  try {
+    const l = JSON.parse(readFileSync(caminho, "utf8"));
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(l.data_inicial ?? ""));
+    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : 0;
+  } catch {
+    return 0;
+  }
+}
+
 export function deveIgnorar(apelido, lista) {
   const n = norm(apelido);
   return lista.some((x) => {
@@ -154,7 +166,7 @@ export async function lerPercursos(caminho) {
  * Copia a planilha do Mobi7 SEM as linhas que não devem seguir adiante (apelidos excluídos e viagens de hoje).
  * É essa cópia que vai para o site; a original continua só na pasta restrita deste computador.
  */
-export async function filtrarPlanilha(origem, destino, { ignorar = ignorarConfigurados(), hoje = new Date() } = {}) {
+export async function filtrarPlanilha(origem, destino, { ignorar = ignorarConfigurados(), hoje = new Date(), dataInicial = dataInicialConfigurada() } = {}) {
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.readFile(origem);
   const aba = wb.worksheets[0];
@@ -170,13 +182,14 @@ export async function filtrarPlanilha(origem, destino, { ignorar = ignorarConfig
     const apelido = texto(linha.getCell(col.get("apelido")).value);
     const dataTxt = texto(linha.getCell(col.get("datainicio")).value);
     let hojeOuDepois = false;
-    try {
-      const [d, m, ano] = dataTxt.split("/").map(Number);
-      hojeOuDepois = Date.UTC(ano, m - 1, d) >= diaHoje;
-    } catch {
-      /* data ilegível: segue e o site descarta */
+    let antesDoInicio = false;
+    const [d, m, ano] = dataTxt.split("/").map(Number);
+    if (d && m && ano) {
+      const dia = Date.UTC(ano, m - 1, d);
+      hojeOuDepois = dia >= diaHoje;
+      antesDoInicio = dia < dataInicial;
     }
-    if (deveIgnorar(apelido, ignorar) || hojeOuDepois) {
+    if (deveIgnorar(apelido, ignorar) || hojeOuDepois || antesDoInicio) {
       aba.spliceRows(r, 1);
       removidas++;
     } else if (apelido || dataTxt) {
@@ -315,8 +328,8 @@ async function gravarResumo(caminho, resumo) {
  * Entrega principal. `hoje` é injetável para teste.
  * Retorna só contagens (sem dados de pessoas) para o log.
  */
-export async function entregar({ arquivoPercursos, pastaEntrega, regras = carregarRegras(), hoje = new Date(), ignorar = ignorarConfigurados() }) {
-  const todas = (await lerPercursos(arquivoPercursos)).filter((v) => !deveIgnorar(v.vendedor, ignorar));
+export async function entregar({ arquivoPercursos, pastaEntrega, regras = carregarRegras(), hoje = new Date(), ignorar = ignorarConfigurados(), dataInicial = dataInicialConfigurada() }) {
+  const todas = (await lerPercursos(arquivoPercursos)).filter((v) => !deveIgnorar(v.vendedor, ignorar) && v.inicio.getTime() >= dataInicial);
   const diaHoje = new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()));
   const viagens = todas.filter((v) => v.inicio < diaHoje);
   const anos = new Set(viagens.map((v) => v.inicio.getUTCFullYear()));

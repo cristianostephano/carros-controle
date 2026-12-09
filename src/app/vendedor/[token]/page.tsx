@@ -1,15 +1,22 @@
 import { prisma } from "@/lib/prisma";
 import { formatDateBR } from "@/lib/dates";
 import { VendorResponseForm, type ResponseTripRow } from "@/components/vendor-response-form";
+import { resolverLinkVendedor } from "@/lib/vendorLink";
 import { touchLinkAccess } from "./actions";
 
 export default async function VendorTokenPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
 
-  const link = await prisma.salespersonAccessLink.findUnique({
-    where: { token },
-    include: { period: true, salesperson: true },
-  });
+  const resolvido = await resolverLinkVendedor(token);
+  const link = resolvido?.link ?? null;
+
+  if (resolvido?.fixo && !link) {
+    return (
+      <Message title={`Olá, ${resolvido.vendedor.nickname}`}>
+        No momento não há nenhum período aberto para você. Este é o seu link fixo: guarde-o, ele continua valendo nos próximos meses.
+      </Message>
+    );
+  }
 
   if (!link) {
     return (
@@ -31,7 +38,7 @@ export default async function VendorTokenPage({ params }: { params: Promise<{ to
     );
   }
 
-  await touchLinkAccess(token);
+  await touchLinkAccess(link.token);
 
   const trips = await prisma.trip.findMany({
     where: { periodId: link.periodId, salespersonId: link.salespersonId },
@@ -76,7 +83,7 @@ export default async function VendorTokenPage({ params }: { params: Promise<{ to
           troque só o que estiver errado e depois toque em <strong>Enviar respostas</strong>. Comece pelas abas <strong>Pessoais</strong> e <strong>Revisar horário</strong>.
         </p>
       </div>
-      <VendorResponseForm token={token} rows={rows} />
+      <VendorResponseForm token={link.token} rows={rows} />
     </div>
   );
 }

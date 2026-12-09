@@ -5,6 +5,7 @@ import { VendorTripTable, type VendorTripRow } from "@/components/vendor-trip-ta
 import { VendorLinkCard } from "@/components/vendor-link-card";
 import { getCurrentRateCentavosForVehicle } from "@/lib/reimbursement";
 import { generateOrGetLink } from "./actions";
+import { garantirLinkFixo } from "@/lib/vendorLink";
 
 export default async function VendorReviewPage({
   params,
@@ -63,6 +64,7 @@ export default async function VendorReviewPage({
   const totalKm = trips.reduce((acc, t) => acc + (t.km ?? 0), 0);
 
   const link = await generateOrGetLink(periodId, salespersonId);
+  const linkFixo = await garantirLinkFixo(salespersonId);
 
   const headerList = await headers();
   const host = headerList.get("host");
@@ -83,7 +85,7 @@ export default async function VendorReviewPage({
         salespersonName={salesperson.nickname}
         periodStart={period.startDate}
         periodEnd={period.endDate}
-        token={link.token}
+        token={linkFixo}
         baseUrl={baseUrl}
         expiresAt={link.expiresAt}
         locked={link.locked}

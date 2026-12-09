@@ -63,7 +63,12 @@ try {
   const frame = (await irParaRelatorio(pagina, cfg, registrar), pagina.frames().find((f) => f.url().includes("plataforma-legacy")));
   if (!frame) throw new ErroRobo("Não achei a moldura do relatório.");
 
-  const escolha = escolherPeriodo(statusAnterior.ultimo_sucesso, new Date(), cfg.periodo);
+  // --periodo "Últimos 30 dias" força o período (uso manual, por exemplo na primeira carga); sem isso, o robô decide sozinho.
+  const posPeriodo = process.argv.indexOf("--periodo");
+  const periodoManual = posPeriodo >= 0 ? process.argv[posPeriodo + 1] : "";
+  const escolha = periodoManual
+    ? { periodo: periodoManual, dias: null, perdeuDias: false }
+    : escolherPeriodo(statusAnterior.ultimo_sucesso, new Date(), cfg.periodo);
   if (escolha.dias !== null && escolha.dias > 1) {
     registrar(`A última coleta boa foi há ${escolha.dias} dias; pedindo "${escolha.periodo}" para cobrir os dias que faltaram.`);
   }
