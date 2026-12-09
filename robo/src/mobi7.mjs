@@ -94,11 +94,38 @@ export async function pedirExportacao(frame, cfg, registrar) {
 const idsDoSino = (pagina) =>
   pagina.locator('[id^="custom-button-"]').evaluateAll((els) => els.map((e) => Number(e.id.replace("custom-button-", ""))).filter(Number.isFinite));
 
-async function abrirSino(pagina, cfg) {
+/** Anota o estado do sininho (visível? ativo? o que está por cima?) sem registrar nenhum texto de pessoa. */
+export async function diagnosticarSino(pagina, registrar) {
+  try {
+    const info = await pagina.locator("button.bell-button").first().evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      const topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return {
+        visivel: !!(el.offsetWidth || el.offsetHeight),
+        desativado: el.disabled === true,
+        caixa: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(","),
+        porCima: topo ? topo.tagName.toLowerCase() + "." + String(topo.className || "").slice(0, 50) : "nada",
+      };
+    });
+    registrar(`Diagnóstico do sininho: visível=${info.visivel}, desativado=${info.desativado}, caixa=${info.caixa}, elemento por cima=${info.porCima}`);
+  } catch {
+    registrar("Diagnóstico do sininho: não encontrei o botão do sininho nesta tela.");
+  }
+}
+
+async function abrirSino(pagina, cfg, registrar = () => {}) {
   const painel = pagina.getByText("Marcar como lidas").first();
   if (await painel.isVisible().catch(() => false)) return;
-  await pagina.locator("button.bell-button").first().click({ timeout: cfg.tempoLimiteMs });
-  await painel.waitFor({ timeout: cfg.tempoLimiteMs });
+  const sino = pagina.locator("button.bell-button").first();
+  await esperar(sino.waitFor({ state: "visible", timeout: cfg.tempoLimiteMs }), "O sininho de notificações não apareceu na tela.");
+  try {
+    await sino.click({ timeout: 15000 });
+  } catch {
+    await diagnosticarSino(pagina, registrar);
+    registrar("O clique normal no sininho falhou; tentando o clique direto no botão.");
+    await esperar(sino.evaluate((el) => el.click()), "Não consegui abrir o sininho de notificações.");
+  }
+  await esperar(painel.waitFor({ timeout: cfg.tempoLimiteMs }), "O painel de notificações não abriu depois de clicar no sininho.");
 }
 
 async function fecharSino(pagina) {
@@ -110,8 +137,8 @@ async function fecharSino(pagina) {
 }
 
 /** Números dos avisos de relatório que já existem (para depois reconhecer o aviso NOVO). */
-export async function avisosExistentes(pagina, cfg) {
-  await abrirSino(pagina, cfg);
+export async function avisosExistentes(pagina, cfg, registrar) {
+  await abrirSino(pagina, cfg, registrar);
   await pagina.waitForTimeout(1500);
   const ids = await idsDoSino(pagina);
   await fecharSino(pagina);
@@ -124,7 +151,7 @@ export async function esperarAviso(pagina, idsAntes, cfg, registrar) {
   const limite = Date.now() + cfg.esperaAvisoMs;
   while (Date.now() < limite) {
     await pagina.waitForTimeout(5000);
-    await abrirSino(pagina, cfg);
+    await abrirSino(pagina, cfg, registrar);
     await pagina.waitForTimeout(1500);
     for (const id of (await idsDoSino(pagina)).filter((n) => n > maiorAntes)) {
       const texto = await pagina.locator("#contracted-" + id).innerText().catch(() => "");
