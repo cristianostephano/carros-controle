@@ -1,0 +1,31 @@
+{
+  "_leia-me": "Configuração do robô do Mobi7. Nenhuma senha, nome de pessoa ou endereço fica neste arquivo.",
+
+  "plataforma": {
+    "url_login": "https://plataforma.mobi7.io/login",
+    "url_relatorios": "https://plataforma.mobi7.io/legacy/reports"
+  },
+
+  "navegador": {
+    "_explicacao": "Usa o Edge que já vem no Windows. 'visivel: true' mostra a janela, bom para conferir o caminho; em produção vira false.",
+    "canal": "msedge",
+    "visivel": true,
+    "tempo_limite_segundos": 60
+  },
+
+  "relatorio": {
+    "nome": "Percursos",
+    "grupo_veiculos": "Vendas"
+  },
+
+  "pastas": {
+    "_explicacao": "Pasta restrita fora do OneDrive. %USERPROFILE% vira a sua pasta de usuário do Windows.",
+    "entrada": "%USERPROFILE%\\Documents\\raiar-restrito\\entrada-mobi7",
+    "logs": "logs"
+  },
+
+  "retencao": {
+    "_explicacao": "Quantos dias o arquivo bruto baixado pode ficar guardado antes de ser apagado.",
+    "dias_arquivo_bruto": 7
+  }
+}
