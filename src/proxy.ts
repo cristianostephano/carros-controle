@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { verifySessionCookie } from "@/lib/session";
 
 // Acessos sem senha: o link individual do vendedor, a tela de login e o ping diário do banco.
-const PUBLIC_PREFIXES = ["/vendedor", "/login", "/api/keepalive"];
+const PUBLIC_PREFIXES = ["/vendedor", "/login", "/api/keepalive", "/api/robo"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -22,5 +22,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|vendedor|login|api/keepalive).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|vendedor|login|api/keepalive|api/robo).*)"],
 };

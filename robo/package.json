@@ -1,0 +1,20 @@
+{
+  "name": "robo-mobi7",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Robô de coleta (somente leitura) do relatório de Percursos do Mobi7. Roda no Windows, separado do site.",
+  "scripts": {
+    "teste:caminho": "node src/testar_caminho.mjs",
+    "coletar": "node src/coletar.mjs",
+    "inspecionar": "node src/inspecionar.mjs",
+    "explorar:exportar": "node src/explorar_exportacao.mjs",
+    "explorar:notificacao": "node src/explorar_notificacao.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "date-holidays": "^3.40.1",
+    "exceljs": "^4.4.0",
+    "playwright-core": "^1.65.2"
+  }
+}
