@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
 import { filtrarPlanilha } from "../src/entrega.mjs";
-import { enviarAoSite, resumirResposta } from "../src/enviar.mjs";
+import { comTentativas, enviarAoSite, resumirResposta } from "../src/enviar.mjs";
 
 const hora = (h, m) => new Date(Date.UTC(1899, 11, 30, h, m, 0));
 
@@ -70,4 +70,45 @@ test("erros do site viram mensagens claras e não vazam a chave", async () => {
 
 test("resumo só tem contagens", () => {
   assert.match(resumirResposta({ ciclos: [{ situacao: "ciclo_fechado" }] }), /1 ciclo\(s\), 0 viagem/);
+});
+
+test("repete em erro de rede e desiste com mensagem clara", async () => {
+  let n = 0;
+  const r = await comTentativas(async () => { n++; if (n < 3) throw new Error("rede"); return "ok"; }, { dormir: async () => {} });
+  assert.equal(r, "ok");
+  assert.equal(n, 3);
+  await assert.rejects(
+    comTentativas(async () => { const e = new Error("x"); e.cause = { code: "ENOTFOUND" }; throw e; }, { tentativas: 2, dormir: async () => {} }),
+    /sem conexão com o site \(ENOTFOUND\) depois de 2 tentativas/
+  );
+});
+
+test("resposta de erro do site não é repetida", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "env-"));
+  const origem = await planilha(dir);
+  let chamadas = 0;
+  const buscar = async () => { chamadas++; return { ok: false, status: 500, json: async () => ({ ok: false }) }; };
+  await assert.rejects(enviarAoSite({ arquivoPercursos: origem, url: "https://e.test", pastaTemporaria: dir, buscar, lerChave: () => "k", dormir: async () => {} }), /erro 500/);
+  assert.equal(chamadas, 1);
+});
+
+test("curl: chave só em arquivo temporário, que é apagado; lê status e resposta", async () => {
+  const { criarBuscarComCurl } = await import("../src/enviar.mjs");
+  const { readdirSync, readFileSync, writeFileSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "curl-"));
+  let argsVistos;
+  let cabecalho;
+  const falsoCurl = async (_exe, args) => {
+    argsVistos = args;
+    cabecalho = readFileSync(args[args.indexOf("-H") + 1].slice(1), "utf8");
+    writeFileSync(args[args.indexOf("-o") + 1], JSON.stringify({ ok: true, ciclos: [] }));
+    return { stdout: "200" };
+  };
+  const buscar = criarBuscarComCurl(dir, falsoCurl);
+  const r = await buscar("https://e.test/x", { headers: { Authorization: "Bearer SEGREDO" }, body: Buffer.from("abc") });
+  assert.equal(r.ok, true);
+  assert.deepEqual(await r.json(), { ok: true, ciclos: [] });
+  assert.match(cabecalho, /Bearer SEGREDO/);
+  assert.ok(!argsVistos.join(" ").includes("SEGREDO"), "a chave não pode ir na linha de comando");
+  assert.deepEqual(readdirSync(dir), [], "arquivos temporários apagados");
 });
