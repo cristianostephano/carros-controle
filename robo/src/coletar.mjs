@@ -20,9 +20,8 @@ const minimizado = process.argv.includes("--minimizado");
 const registrar = criarLog(cfg.pastaLogs);
 let navegador;
 let pagina;
-const statusAnterior = lerStatus();
-
 const arquivoStatus = join(cfg.pastaLogs, "ultima_execucao.json");
+
 
 function lerStatus() {
   try {
@@ -31,6 +30,8 @@ function lerStatus() {
     return {};
   }
 }
+
+const statusAnterior = lerStatus();
 
 function guardarStatus(resultado, anterior) {
   // Só momentos e resultado, sem dado de pessoa. Serve para o painel mostrar "dados atualizados em..." e para o robô
