@@ -56,6 +56,25 @@ export function classificar(inicio, fim, feriados, regras) {
     : { classe: "Pessoal", motivo: `Fora do horário de trabalho (${faixa})` };
 }
 
+// Nomes (Apelido no Mobi7) que ficam de FORA da entrega: lista "ignorar_apelidos" em config/local.json.
+// Compara sem acento e sem diferenciar maiúsculas; vale o nome inteiro ou o começo dele.
+export function ignorarConfigurados(caminho = join(RAIZ_PROJETO, "robo", "config", "local.json")) {
+  try {
+    const l = JSON.parse(readFileSync(caminho, "utf8"));
+    return Array.isArray(l.ignorar_apelidos) ? l.ignorar_apelidos.filter((x) => typeof x === "string" && x.trim()) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function deveIgnorar(apelido, lista) {
+  const n = norm(apelido);
+  return lista.some((x) => {
+    const m = norm(x);
+    return m && n.startsWith(m);
+  });
+}
+
 // ---------- leitura da planilha do Mobi7 ----------
 const norm = (h) =>
   String(h ?? "")
@@ -189,7 +208,12 @@ async function gravarVendedor(caminho, linhas) {
   }
   const temporario = `${caminho}.tmp`;
   await wb.xlsx.writeFile(temporario);
-  renameSync(temporario, caminho);
+  try {
+    renameSync(temporario, caminho);
+  } catch {
+    removerSeExiste(temporario);
+    throw new Error("a planilha está aberta ou sendo sincronizada; será atualizada na próxima coleta");
+  }
 }
 
 export function primeiroNome(nome) {
@@ -254,8 +278,8 @@ async function gravarResumo(caminho, resumo) {
  * Entrega principal. `hoje` é injetável para teste.
  * Retorna só contagens (sem dados de pessoas) para o log.
  */
-export async function entregar({ arquivoPercursos, pastaEntrega, regras = carregarRegras(), hoje = new Date() }) {
-  const todas = await lerPercursos(arquivoPercursos);
+export async function entregar({ arquivoPercursos, pastaEntrega, regras = carregarRegras(), hoje = new Date(), ignorar = ignorarConfigurados() }) {
+  const todas = (await lerPercursos(arquivoPercursos)).filter((v) => !deveIgnorar(v.vendedor, ignorar));
   const diaHoje = new Date(Date.UTC(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()));
   const viagens = todas.filter((v) => v.inicio < diaHoje);
   const anos = new Set(viagens.map((v) => v.inicio.getUTCFullYear()));

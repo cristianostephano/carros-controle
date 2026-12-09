@@ -4,7 +4,7 @@ import { mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ExcelJS from "exceljs";
-import { classificar, carregarRegras, criarMapaFeriados, entregar, nomeArquivoSeguro, primeiroNome, nomesDeExibicao } from "../src/entrega.mjs";
+import { classificar, carregarRegras, criarMapaFeriados, entregar, nomeArquivoSeguro, primeiroNome, nomesDeExibicao, deveIgnorar } from "../src/entrega.mjs";
 
 const regras = carregarRegras();
 const U = (a, m, d, h, mi) => new Date(Date.UTC(a, m - 1, d, h, mi, 0));
@@ -93,4 +93,13 @@ test("nomes repetidos no resumo ganham a inicial do sobrenome", () => {
   assert.equal(m.get("Bruno Souza"), "Bruno S.");
   assert.equal(m.get("Bruno Lima"), "Bruno L.");
   assert.equal(m.get("Ana Costa"), "Ana");
+});
+
+test("lista de exclusão ignora por nome, sem acento e sem maiúsculas", () => {
+  const lista = ["Avaré", "Trade Marketing SP", "Originação"];
+  assert.ok(deveIgnorar("AVARE", lista));
+  assert.ok(deveIgnorar("trade marketing sp", lista));
+  assert.ok(deveIgnorar("Originacao Sul", lista));
+  assert.ok(!deveIgnorar("Bruno Marques", lista));
+  assert.ok(!deveIgnorar("Bruno", []));
 });
