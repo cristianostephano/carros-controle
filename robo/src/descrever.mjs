@@ -6,6 +6,8 @@ function descreverControles(grupo) {
   const visivel = (e) => !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length);
   const placa = /[A-Za-z]{3}\d[A-Za-z0-9]\d{2}/;
   const permitido = /^(vendas|grupos?|ve[ií]culos?|selecionar( todos)?|limpar( todos)?|cancelar|aplicar|confirmar|hoje|ontem|todos|\d+ neste grupo|buscar|exportar|agendar|excel|pdf|csv|ok|fechar|baixar|download)$/i;
+  // Avisos do sistema sobre relatórios (ex.: "relatório pronto") não têm dado pessoal e ajudam a achar o botão certo.
+  const palavras = /(relat[óo]rio|pronto|baixar|download|conclu|process|percurso|exporta|aguarde|sucesso|notifica)/i;
   const seletor =
     "input,button,a,select,textarea,[role=button],[role=checkbox],[role=option],[role=menuitem],[role=tab],mat-icon,mat-checkbox,mat-expansion-panel,li,label,div,span";
   const raiz = grupo === "dialogo" ? document.querySelector(".cdk-overlay-container") || document.body : document.body;
@@ -19,7 +21,7 @@ function descreverControles(grupo) {
     let texto = (e.innerText || "").trim().replace(/\s+/g, " ");
     if (!controle && !texto && !["mat-checkbox", "mat-icon", "mat-expansion-panel"].includes(tag)) continue;
     if (controle) texto = placa.test(texto) ? "(oculto)" : texto.slice(0, 30);
-    else texto = permitido.test(texto) ? texto : texto ? `(texto oculto: ${texto.length} caracteres)` : "";
+    else texto = permitido.test(texto) || (palavras.test(texto) && texto.length <= 90 && !placa.test(texto)) ? texto : texto ? `(texto oculto: ${texto.length} caracteres)` : "";
     linhas.push(
       [tag, e.getAttribute("type") || "", papel, e.getAttribute("placeholder") || "", e.getAttribute("aria-label") || "", e.id || "", String(e.className || "").slice(0, 45), texto].join(" | ")
     );

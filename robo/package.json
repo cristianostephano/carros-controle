@@ -8,6 +8,7 @@
     "teste:caminho": "node src/testar_caminho.mjs",
     "inspecionar": "node src/inspecionar.mjs",
     "explorar:exportar": "node src/explorar_exportacao.mjs",
+    "explorar:notificacao": "node src/explorar_notificacao.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
