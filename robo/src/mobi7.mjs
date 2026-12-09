@@ -67,7 +67,7 @@ export async function irParaRelatorio(page, cfg, registrar) {
 const escapar = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** Abre a janela Exportar, escolhe o grupo de veículos e o período, e confirma. O interruptor de e-mail fica desligado. */
-export async function pedirExportacao(frame, cfg, registrar) {
+export async function pedirExportacao(frame, cfg, periodo, registrar) {
   const camada = frame.locator(".cdk-overlay-container");
   const limite = { timeout: cfg.tempoLimiteMs };
 
@@ -82,10 +82,10 @@ export async function pedirExportacao(frame, cfg, registrar) {
   await esperar(camada.getByRole("button", { name: /^selecionar$/i }).first().click(limite), 'Não achei o botão "Selecionar" da lista de veículos.');
   await esperar(camada.locator(".mobi-tree-leaf-text").first().waitFor({ state: "hidden", ...limite }), "A lista de veículos não fechou depois de selecionar.");
 
-  registrar(`Escolhendo o período "${cfg.periodo}".`);
+  registrar(`Escolhendo o período "${periodo}".`);
   await esperar(camada.locator("#range1").first().click(limite), "Não achei o campo de período na janela de exportação.");
-  await esperar(camada.getByRole("menuitem", { name: new RegExp("^" + escapar(cfg.periodo) + "$", "i") }).first().click(limite),
-    `Não achei o período "${cfg.periodo}" nas opções.`);
+  await esperar(camada.getByRole("menuitem", { name: new RegExp("^" + escapar(periodo) + "$", "i") }).first().click(limite),
+    `Não achei o período "${periodo}" nas opções.`);
 
   const inicio = new Date();
   registrar("Confirmando o Exportar.");

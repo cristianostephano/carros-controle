@@ -28,6 +28,9 @@ O arquivo baixado vai para `Documents\raiar-restrito\entrada-mobi7` (fora do One
 - O aviso de e-mail sai pelo **Outlook instalado neste computador**. Se não houver Outlook, só aparece o balão.
 - Para remover: `Unregister-ScheduledTask -TaskName "Raiar - Coleta Mobi7" -Confirm:$false`
 
+## Se o computador ficar desligado
+O robô guarda a data da **última coleta que deu certo** (`logs\ultima_execucao.json`). Quando volta a rodar, ele pede ao Mobi7 os dias que faltaram: **"Ontem"** se tudo estava em dia, **"Últimos 7 dias"** ou **"Últimos 30 dias"** se passou mais tempo. Assim nenhum dia é perdido. Viagens repetidas são ignoradas na entrega. Passando de 29 dias, o robô avisa que os dias mais antigos não dá para recuperar.
+
 ## Por que o Edge abre uma janela
 O Mobi7 **bloqueia o navegador sem janela** (erro 403), então o robô usa uma janela de verdade do Edge, **minimizada** no agendamento. Durante cerca de um minuto aparece um ícone do Edge na barra de tarefas. O robô **não tenta disfarçar** nada para passar por esse bloqueio.
 

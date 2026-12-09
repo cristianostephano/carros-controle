@@ -4,7 +4,7 @@
 // Uso:  npm run coletar                (com a janela do Edge visível, bom para conferir)
 //       npm run coletar -- --minimizado (janela real do Edge, minimizada; é como o agendador roda)
 // O Mobi7 BLOQUEIA o navegador sem janela (erro 403), por isso não existe modo "escondido".
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { carregarConfig, carregarLocal } from "./config.mjs";
@@ -12,6 +12,7 @@ import { criarLog } from "./log.mjs";
 import { lerCredencial } from "./cofre.mjs";
 import { entrar, irParaRelatorio, pedirExportacao, esperarAviso, baixarArquivo, limparAntigos, ErroRobo } from "./mobi7.mjs";
 import { avisarFalha } from "./notificar.mjs";
+import { escolherPeriodo } from "./periodo.mjs";
 
 const cfg = carregarConfig();
 const local = carregarLocal();
@@ -19,11 +20,28 @@ const minimizado = process.argv.includes("--minimizado");
 const registrar = criarLog(cfg.pastaLogs);
 let navegador;
 let pagina;
+const statusAnterior = lerStatus();
 
-function guardarStatus(resultado) {
-  // Só o momento e o resultado, sem dado de pessoa. Serve para o painel mostrar "dados atualizados em...".
+const arquivoStatus = join(cfg.pastaLogs, "ultima_execucao.json");
+
+function lerStatus() {
   try {
-    writeFileSync(join(cfg.pastaLogs, "ultima_execucao.json"), JSON.stringify({ quando: new Date().toISOString(), resultado }) + "\n", "utf8");
+    return JSON.parse(readFileSync(arquivoStatus, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function guardarStatus(resultado, anterior) {
+  // Só momentos e resultado, sem dado de pessoa. Serve para o painel mostrar "dados atualizados em..." e para o robô
+  // saber de quando foi a última coleta boa (e assim não perder dias se o computador ficou desligado).
+  const agora = new Date().toISOString();
+  try {
+    writeFileSync(
+      arquivoStatus,
+      JSON.stringify({ quando: agora, resultado, ultimo_sucesso: resultado === "sucesso" ? agora : anterior?.ultimo_sucesso ?? null }) + "\n",
+      "utf8"
+    );
   } catch {
     // não pode derrubar a coleta
   }
@@ -41,17 +59,22 @@ try {
   const frame = (await irParaRelatorio(pagina, cfg, registrar), pagina.frames().find((f) => f.url().includes("plataforma-legacy")));
   if (!frame) throw new ErroRobo("Não achei a moldura do relatório.");
 
-  const inicio = await pedirExportacao(frame, cfg, registrar);
+  const escolha = escolherPeriodo(statusAnterior.ultimo_sucesso, new Date(), cfg.periodo);
+  if (escolha.dias !== null && escolha.dias > 1) {
+    registrar(`A última coleta boa foi há ${escolha.dias} dias; pedindo "${escolha.periodo}" para cobrir os dias que faltaram.`);
+  }
+  if (escolha.perdeuDias) registrar("ATENÇÃO: faz mais de 29 dias sem coletar; os dias mais antigos que isso não podem ser recuperados.");
+  const inicio = await pedirExportacao(frame, cfg, escolha.periodo, registrar);
   const id = await esperarAviso(pagina, inicio, cfg, registrar);
   await baixarArquivo(pagina, contexto, id, cfg, registrar);
   limparAntigos(cfg, registrar);
 
   registrar("RESULTADO: coleta concluída com sucesso.");
-  guardarStatus("sucesso");
+  guardarStatus("sucesso", statusAnterior);
 } catch (erro) {
   const mensagem = erro instanceof ErroRobo ? erro.message : "Erro inesperado: " + (erro?.message ?? "sem detalhe").split("\n")[0];
   registrar("FALHA: " + mensagem);
-  guardarStatus("falha");
+  guardarStatus("falha", statusAnterior);
   try {
     const foto = join(cfg.pastaLogs, "falha.png");
     await pagina?.screenshot({ path: foto });
