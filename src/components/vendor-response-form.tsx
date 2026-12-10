@@ -17,6 +17,7 @@ export type ResponseTripRow = {
   autoClassificationReason: string;
   salespersonDeclaration: string | null;
   adminDecision: string | null;
+  rateCentavos: number | null; // tarifa por km do veículo (para mostrar o valor a descontar)
   locked: boolean; // período fechado — valores já congelados, não dá mais pra mudar
 };
 
@@ -81,6 +82,10 @@ export function VendorResponseForm({ token, rows }: { token: string; rows: Respo
   const marginCount = rows.filter((r) => initialGroup[r.id] === "MARGEM").length;
   const professionalCount = rows.length - personalCount - marginCount;
   const kmPessoal = rows.reduce((acc, r) => acc + (answers[r.id] === "PESSOAL" ? (r.km ?? 0) : 0), 0);
+  const valorDescontar = rows.reduce(
+    (acc, r) => acc + (answers[r.id] === "PESSOAL" && r.rateCentavos ? (r.km ?? 0) * r.rateCentavos : 0),
+    0
+  );
   const kmProfissional = rows.reduce((acc, r) => acc + (answers[r.id] === "PROFISSIONAL" ? (r.km ?? 0) : 0), 0);
 
   const visibleRows = rows.filter((r) => tab === "TODAS" || initialGroup[r.id] === tab);
@@ -175,6 +180,12 @@ export function VendorResponseForm({ token, rows }: { token: string; rows: Respo
         <div className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2">
           <div className="text-lg font-semibold text-emerald-800">{formatKm(kmProfissional)} km</div>
           <div className="text-xs text-emerald-700">uso profissional</div>
+        </div>
+        <div className="col-span-2 rounded-lg border border-zinc-300 bg-white px-3 py-2">
+          <div className="text-lg font-semibold text-zinc-800">
+            R$ {(Math.round(valorDescontar) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="text-xs text-zinc-600">valor a descontar pelo uso pessoal (a gestão confirma no fechamento)</div>
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import { resolverLinkVendedor } from "@/lib/vendorLink";
 import { sessaoVendedorValida } from "@/lib/vendorSession";
 import { VendorPinForm } from "@/components/vendor-pin-form";
 import { touchLinkAccess } from "./actions";
+import { getCurrentRateCentavosForVehicle } from "@/lib/reimbursement";
 
 export default async function VendorTokenPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -62,6 +63,11 @@ export default async function VendorTokenPage({ params }: { params: Promise<{ to
     orderBy: { startDateTime: "asc" },
   });
 
+  const tarifas = new Map<string, number | null>();
+  for (const t of trips) {
+    if (!tarifas.has(t.vehicleId)) tarifas.set(t.vehicleId, await getCurrentRateCentavosForVehicle(t.vehicleId));
+  }
+
   const rows: ResponseTripRow[] = trips.map((t) => ({
     id: t.id,
     startDateTime: t.startDateTime,
@@ -73,6 +79,7 @@ export default async function VendorTokenPage({ params }: { params: Promise<{ to
     autoClassificationReason: t.autoClassificationReason,
     salespersonDeclaration: t.salespersonDeclaration,
     adminDecision: t.adminDecision,
+    rateCentavos: tarifas.get(t.vehicleId) ?? null,
     // Só o fechamento do período trava de verdade (valores já calculados e congelados).
     // Uma decisão só da gestão/automática ainda pode ser trocada pelo próprio vendedor.
     locked: t.status === "FECHADO",
