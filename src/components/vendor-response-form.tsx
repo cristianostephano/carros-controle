@@ -35,7 +35,7 @@ const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 // Endereço curto (rua e número) para caber numa linha; o completo fica no "title".
 function shortAddress(address: string | null): string {
-  if (!address) return "endereço não informado pelo rastreador";
+  if (!address) return "";
   return address.split(",").slice(0, 2).join(",").trim();
 }
 
@@ -263,12 +263,14 @@ export function VendorResponseForm({ token, rows }: { token: string; rows: Respo
                           {formatTimeBR(r.startDateTime).slice(0, 5)}–{formatTimeBR(r.endDateTime).slice(0, 5)} ·{" "}
                           {r.km != null ? formatKm(r.km) : "-"} km
                         </div>
-                        <div className="truncate text-sm" title={r.originAddress ?? "-"}>
+                        <div className="truncate text-sm" title={r.originAddress ?? ""}>
                           {shortAddress(r.originAddress)}
                         </div>
-                        <div className="truncate text-sm text-zinc-500" title={r.destAddress ?? "-"}>
-                          → {shortAddress(r.destAddress)}
-                        </div>
+                        {r.destAddress ? (
+                          <div className="truncate text-sm text-zinc-500" title={r.destAddress}>
+                            → {shortAddress(r.destAddress)}
+                          </div>
+                        ) : null}
                         {initialGroup[r.id] === "MARGEM" ? (
                           <div className="truncate text-[11px] font-medium text-amber-700" title={marginLabel(r) ?? ""}>
                             {marginLabel(r)}
