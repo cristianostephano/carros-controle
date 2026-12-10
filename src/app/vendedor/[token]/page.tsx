@@ -75,6 +75,11 @@ export default async function VendorTokenPage({ params }: { params: Promise<{ to
           <p className="text-sm text-white/75">
             Período {link.period.label} · {trips.length} viagens · {totalKm.toFixed(1)} km total
           </p>
+          {link.expiresAt && (
+            <p className="mt-1 text-sm font-medium text-brand-yellow">
+              Você pode ajustar até {formatDateBR(link.expiresAt)}.
+            </p>
+          )}
         </div>
       </div>
       <div className="mx-auto max-w-lg px-4 pt-4">
@@ -84,6 +89,11 @@ export default async function VendorTokenPage({ params }: { params: Promise<{ to
         </p>
       </div>
       <VendorResponseForm token={link.token} rows={rows} />
+      <p className="mx-auto max-w-lg px-4 pb-8 pt-2 text-xs text-zinc-500">
+        Privacidade: estes dados vêm do rastreador do veículo da empresa e são usados somente para conferir o uso pessoal e
+        profissional e calcular o reembolso. Só você e a gestão veem estes trajetos. Este link é pessoal: não o compartilhe.
+        Dúvidas ou pedidos sobre seus dados: fale com a gestão.
+      </p>
     </div>
   );
 }
