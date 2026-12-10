@@ -18,6 +18,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Gestão de Frota",
   description: "Dashboard de gestão de frota e uso pessoal",
+  // Sistema interno com dados pessoais (LGPD): nenhuma página deve aparecer em buscadores.
+  robots: { index: false, follow: false, nocache: true },
 };
 
 export default async function RootLayout({

@@ -103,6 +103,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   summarySheet.addRow({ nickname: "Total", km: Number(totalKm.toFixed(2)), value: (totalValue / 100).toFixed(2) });
   summarySheet.getRow(1).font = { bold: true };
 
+  // Minimização de dados (LGPD): o relatório do RH leva só o necessário para o reembolso, sem endereços de origem e destino.
   const detailSheet = workbook.addWorksheet("Detalhe dos trajetos");
   detailSheet.columns = [
     { header: "Vendedor", key: "nickname", width: 26 },
@@ -111,8 +112,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     { header: "Data", key: "date", width: 12 },
     { header: "Hora início", key: "startTime", width: 12 },
     { header: "Hora fim", key: "endTime", width: 12 },
-    { header: "Origem", key: "origin", width: 40 },
-    { header: "Destino", key: "dest", width: 40 },
     { header: "Km", key: "km", width: 10 },
     { header: "Justificativa", key: "justification", width: 40 },
     { header: "Km reembolsável", key: "reimbursableKm", width: 16 },
@@ -127,8 +126,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       date: formatDateBR(r.startDateTime),
       startTime: formatTimeBR(r.startDateTime),
       endTime: formatTimeBR(r.endDateTime),
-      origin: r.originAddress ?? "-",
-      dest: r.destAddress ?? "-",
       km: r.km,
       justification: r.justification ?? "",
       reimbursableKm: Number(r.reimbursableKm.toFixed(2)),
