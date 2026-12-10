@@ -35,7 +35,7 @@ const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 // Endereço curto (rua e número) para caber numa linha; o completo fica no "title".
 function shortAddress(address: string | null): string {
-  if (!address) return "-";
+  if (!address) return "endereço não informado pelo rastreador";
   return address.split(",").slice(0, 2).join(",").trim();
 }
 
