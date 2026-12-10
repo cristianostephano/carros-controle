@@ -118,6 +118,10 @@ model Salesperson {
   createdAt   DateTime @default(now())
   // Link fixo e pessoal do vendedor (/vendedor/<accessToken>): mostra sempre o ciclo em andamento.
   accessToken String?  @unique
+  // PIN de 6 números (só o hash fica guardado). Sem PIN, o link do vendedor não abre.
+  pinHash           String?
+  pinFailedAttempts Int       @default(0)
+  pinLockedUntil    DateTime?
 
   trips Trip[]
   links SalespersonAccessLink[]

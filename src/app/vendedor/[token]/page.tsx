@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { formatDateBR } from "@/lib/dates";
 import { VendorResponseForm, type ResponseTripRow } from "@/components/vendor-response-form";
 import { resolverLinkVendedor } from "@/lib/vendorLink";
+import { sessaoVendedorValida } from "@/lib/vendorSession";
+import { VendorPinForm } from "@/components/vendor-pin-form";
 import { touchLinkAccess } from "./actions";
 
 export default async function VendorTokenPage({ params }: { params: Promise<{ token: string }> }) {
@@ -9,6 +11,21 @@ export default async function VendorTokenPage({ params }: { params: Promise<{ to
 
   const resolvido = await resolverLinkVendedor(token);
   const link = resolvido?.link ?? null;
+
+  // Nada é mostrado sem o PIN do próprio vendedor (mesmo que o link vaze).
+  if (resolvido) {
+    const pessoa = resolvido.fixo ? resolvido.vendedor : resolvido.link.salesperson;
+    if (!(await sessaoVendedorValida(pessoa))) {
+      if (!pessoa.pinHash) {
+        return (
+          <Message title={`Olá, ${pessoa.nickname}`}>
+            Seu acesso ainda não foi liberado. Fale com a gestão para receber o seu PIN.
+          </Message>
+        );
+      }
+      return <VendorPinForm token={token} nickname={pessoa.nickname} />;
+    }
+  }
 
   if (resolvido?.fixo && !link) {
     return (

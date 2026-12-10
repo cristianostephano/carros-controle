@@ -1,6 +1,10 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { vendedorDoToken } from "@/lib/vendorLink";
+import { conferePin, estadoAposErro, minutosDeBloqueio } from "@/lib/pin";
+import { criarSessaoVendedor, sessaoVendedorValida } from "@/lib/vendorSession";
 import { vendorPessoalAutoApprovalFields, vendorProfissionalApprovalFields } from "@/lib/autoApproval";
 
 export type TripResponse = {
@@ -11,6 +15,9 @@ export type TripResponse = {
 export async function submitResponses(token: string, responses: TripResponse[]) {
   const link = await prisma.salespersonAccessLink.findUnique({ where: { token } });
   if (!link) throw new Error("Link inválido.");
+  // Só a pessoa que digitou o PIN deste link pode responder.
+  const dono = await prisma.salesperson.findUniqueOrThrow({ where: { id: link.salespersonId } });
+  if (!(await sessaoVendedorValida(dono))) throw new Error("Sessão expirada. Abra o seu link de novo e digite o PIN.");
   if (link.locked) throw new Error("Este link já foi bloqueado pela gestão.");
   if (link.expiresAt && link.expiresAt < new Date()) throw new Error("O prazo para responder já passou.");
 
@@ -76,4 +83,27 @@ export async function touchLinkAccess(token: string) {
   await prisma.salespersonAccessLink
     .update({ where: { token }, data: { lastAccessedAt: new Date() } })
     .catch(() => {});
+}
+
+export type PinState = { erro?: string } | undefined;
+
+/** Confere o PIN digitado. 5 erros bloqueiam o acesso por 15 minutos (protege contra tentativa de adivinhar). */
+export async function entrarComPin(token: string, _anterior: PinState, formData: FormData): Promise<PinState> {
+  const pin = String(formData.get("pin") ?? "").replace(/s+/g, "");
+  const pessoa = await vendedorDoToken(token);
+  if (!pessoa || !pessoa.pinHash) return { erro: "Acesso não liberado. Fale com a gestão." };
+
+  const agora = new Date();
+  const espera = minutosDeBloqueio(pessoa.pinLockedUntil, agora);
+  if (espera > 0) return { erro: `Muitas tentativas. Tente de novo em ${espera} minuto(s).` };
+
+  if (!conferePin(pin, pessoa.pinHash)) {
+    const novo = estadoAposErro(pessoa.pinFailedAttempts, agora);
+    await prisma.salesperson.update({ where: { id: pessoa.id }, data: { pinFailedAttempts: novo.erros, pinLockedUntil: novo.bloqueadoAte } });
+    return { erro: novo.bloqueadoAte ? "PIN incorreto. Acesso bloqueado por 15 minutos." : "PIN incorreto." };
+  }
+
+  await prisma.salesperson.update({ where: { id: pessoa.id }, data: { pinFailedAttempts: 0, pinLockedUntil: null } });
+  await criarSessaoVendedor(pessoa.id, pessoa.pinHash);
+  redirect(`/vendedor/${encodeURIComponent(token)}`);
 }

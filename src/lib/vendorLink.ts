@@ -17,6 +17,13 @@ export function escolherPeriodoParaVendedor<T extends PeriodoBasico>(periodos: T
   return noPrazo ?? abertos[abertos.length - 1];
 }
 
+/** Quem é o dono de um link (antigo por ciclo ou fixo). */
+export async function vendedorDoToken(token: string) {
+  const antigo = await prisma.salespersonAccessLink.findUnique({ where: { token }, select: { salesperson: true } });
+  if (antigo) return antigo.salesperson;
+  return prisma.salesperson.findUnique({ where: { accessToken: token } });
+}
+
 /** Garante o link fixo do vendedor (cria na primeira vez). */
 export async function garantirLinkFixo(salespersonId: string): Promise<string> {
   const atual = await prisma.salesperson.findUniqueOrThrow({ where: { id: salespersonId }, select: { accessToken: true } });

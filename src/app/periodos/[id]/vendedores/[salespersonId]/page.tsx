@@ -6,6 +6,7 @@ import { VendorLinkCard } from "@/components/vendor-link-card";
 import { getCurrentRateCentavosForVehicle } from "@/lib/reimbursement";
 import { generateOrGetLink } from "./actions";
 import { garantirLinkFixo } from "@/lib/vendorLink";
+import { VendorPinCard } from "@/components/vendor-pin-card";
 
 export default async function VendorReviewPage({
   params,
@@ -90,6 +91,13 @@ export default async function VendorReviewPage({
         expiresAt={link.expiresAt}
         locked={link.locked}
         submittedAt={link.submittedAt}
+      />
+
+      <VendorPinCard
+        periodId={periodId}
+        salespersonId={salespersonId}
+        salespersonName={salesperson.nickname}
+        temPin={!!salesperson.pinHash}
       />
 
       <VendorTripTable periodId={periodId} rows={rows} />
