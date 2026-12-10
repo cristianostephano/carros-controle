@@ -82,6 +82,7 @@ export default async function PeriodoPage({
     kmPessoal: number;
     placas: Set<string>;
     descontoCentavos: number;
+    salespersonId: string;
   };
   const resumoPorVendedor = new Map<string, ResumoVendedor>();
   const kmPorDiaMap = new Map<string, number>();
@@ -97,6 +98,7 @@ export default async function PeriodoPage({
       kmPessoal: 0,
       placas: new Set<string>(),
       descontoCentavos: 0,
+      salespersonId: t.salespersonId,
     };
     resumo.viagens += 1;
     resumo.placas.add(t.vehicle.plate);
@@ -117,7 +119,7 @@ export default async function PeriodoPage({
     } else if (final === "PESSOAL") {
       const kmDesconto = t.reimbursableKm ?? km;
       const rate = t.vehicle.modelId ? rateByModelId.get(t.vehicle.modelId) : null;
-      if (rate) resumo.descontoCentavos += Math.round(kmDesconto * rate);
+      if (rate) resumo.descontoCentavos += kmDesconto * rate;
       if (t.adminDecision !== "PESSOAL") resumo.kmPessoal += km;
     }
     resumoPorVendedor.set(t.salesperson.nickname, resumo);
@@ -127,7 +129,7 @@ export default async function PeriodoPage({
   }
 
   const resumoVendedores = [...resumoPorVendedor.entries()]
-    .map(([nickname, r]) => ({ nickname, ...r }))
+    .map(([nickname, r]) => ({ nickname, ...r, descontoCentavos: Math.round(r.descontoCentavos) }))
     .sort((x, y) => y.kmTotal - x.kmTotal);
   const resumoSomatoria = resumoVendedores.reduce(
     (acc, v) => ({
@@ -141,6 +143,26 @@ export default async function PeriodoPage({
   );
   const kmPorVendedor = resumoVendedores.map((v) => ({ name: v.nickname, km: v.kmTotal }));
   const kmPorDia = [...kmPorDiaMap.entries()].map(([day, km]) => ({ day, km }));
+
+  // Acompanhamento: quem já abriu o link (depois do PIN) e quem alterou/respondeu viagens.
+  const acessos = await prisma.salespersonAccessLink.findMany({
+    where: { periodId: id, lastAccessedAt: { not: null } },
+    select: { salespersonId: true, lastAccessedAt: true },
+  });
+  const ultimoAcesso = new Map<string, Date>();
+  for (const a of acessos) {
+    const atual = ultimoAcesso.get(a.salespersonId);
+    if (a.lastAccessedAt && (!atual || a.lastAccessedAt > atual)) ultimoAcesso.set(a.salespersonId, a.lastAccessedAt);
+  }
+  const respondidas = new Map(
+    (
+      await prisma.trip.groupBy({
+        by: ["salespersonId"],
+        where: { periodId: id, salespersonRespondedAt: { not: null } },
+        _count: { _all: true },
+      })
+    ).map((g) => [g.salespersonId, g._count._all])
+  );
 
   const pendingImports = period.imports.filter((i) => i.status === "PENDING_PREVIEW");
 
@@ -283,28 +305,48 @@ export default async function PeriodoPage({
           <p className="text-sm text-zinc-400">Nenhuma viagem no filtro atual.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left text-sm">
+            <table className="w-full min-w-[960px] text-left text-sm">
               <thead>
                 <tr className="border-b text-zinc-500">
                   <th className="py-2 font-medium">Nome completo</th>
-                  <th className="py-2 font-medium">Placa</th>
-                  <th className="py-2 text-right font-medium">Viagens</th>
-                  <th className="py-2 text-right font-medium">Km total</th>
-                  <th className="py-2 text-right font-medium">Km profissional</th>
-                  <th className="py-2 text-right font-medium">Km pessoal</th>
-                  <th className="py-2 text-right font-medium">Valor km pessoal a descontar</th>
+                  <th className="py-2 text-center font-medium">Placa</th>
+                  <th className="py-2 text-center font-medium">Viagens</th>
+                  <th className="py-2 text-center font-medium">Km total</th>
+                  <th className="py-2 text-center font-medium">Km profissional</th>
+                  <th className="py-2 text-center font-medium">Km pessoal</th>
+                  <th className="py-2 text-center font-medium">Valor km pessoal a descontar</th>
+                  <th className="py-2 text-center font-medium">Acessou o link</th>
+                  <th className="py-2 text-center font-medium">Ajustou</th>
                 </tr>
               </thead>
               <tbody>
                 {resumoVendedores.map((v) => (
                   <tr key={v.nickname} className="border-b last:border-0">
                     <td className="py-2">{v.nickname}</td>
-                    <td className="py-2">{[...v.placas].join(", ")}</td>
-                    <td className="py-2 text-right">{v.viagens}</td>
-                    <td className="py-2 text-right font-medium">{v.kmTotal.toFixed(1)} km</td>
-                    <td className="py-2 text-right">{v.kmProfissional.toFixed(1)} km</td>
-                    <td className="py-2 text-right">{v.kmPessoal.toFixed(1)} km</td>
-                    <td className="py-2 text-right font-medium">R$ {formatCentavosAsReais(v.descontoCentavos)}</td>
+                    <td className="py-2 text-center">{[...v.placas].join(", ")}</td>
+                    <td className="py-2 text-center">{v.viagens}</td>
+                    <td className="py-2 text-center font-medium">{v.kmTotal.toFixed(1)} km</td>
+                    <td className="py-2 text-center">{v.kmProfissional.toFixed(1)} km</td>
+                    <td className="py-2 text-center">{v.kmPessoal.toFixed(1)} km</td>
+                    <td className="py-2 text-center font-medium">R$ {formatCentavosAsReais(v.descontoCentavos)}</td>
+                    <td className="py-2 text-center">
+                      {ultimoAcesso.has(v.salespersonId) ? (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                          Sim · {formatDateBR(ultimoAcesso.get(v.salespersonId)!)}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">Não</span>
+                      )}
+                    </td>
+                    <td className="py-2 text-center">
+                      {(respondidas.get(v.salespersonId) ?? 0) > 0 ? (
+                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                          Sim · {respondidas.get(v.salespersonId)}/{v.viagens}
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-500">Não</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -312,20 +354,28 @@ export default async function PeriodoPage({
                 <tr className="border-t font-semibold">
                   <td className="py-2">Total</td>
                   <td></td>
-                  <td className="py-2 text-right">{resumoSomatoria.viagens}</td>
-                  <td className="py-2 text-right">{resumoSomatoria.kmTotal.toFixed(1)} km</td>
-                  <td className="py-2 text-right">{resumoSomatoria.kmProfissional.toFixed(1)} km</td>
-                  <td className="py-2 text-right">{resumoSomatoria.kmPessoal.toFixed(1)} km</td>
-                  <td className="py-2 text-right">R$ {formatCentavosAsReais(resumoSomatoria.descontoCentavos)}</td>
+                  <td className="py-2 text-center">{resumoSomatoria.viagens}</td>
+                  <td className="py-2 text-center">{resumoSomatoria.kmTotal.toFixed(1)} km</td>
+                  <td className="py-2 text-center">{resumoSomatoria.kmProfissional.toFixed(1)} km</td>
+                  <td className="py-2 text-center">{resumoSomatoria.kmPessoal.toFixed(1)} km</td>
+                  <td className="py-2 text-center">R$ {formatCentavosAsReais(resumoSomatoria.descontoCentavos)}</td>
+                  <td></td>
+                  <td></td>
                 </tr>
               </tfoot>
             </table>
-            <div className="mt-4 flex justify-end">
+            <div className="mt-4 flex justify-end gap-2">
               <a
                 href={`/periodos/${id}/exportar`}
+                className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              >
+                Baixar em Excel
+              </a>
+              <a
+                href={`/periodos/${id}/relatorio-pdf`}
                 className="rounded-md bg-brand-navy px-4 py-2 text-sm font-medium text-white hover:bg-brand-navy-light"
               >
-                Baixar relatório para o RH (Excel)
+                Baixar PDF para o RH
               </a>
             </div>
           </div>
