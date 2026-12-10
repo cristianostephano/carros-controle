@@ -7,6 +7,7 @@ import { KmPorDiaChart, KmPorVendedorChart } from "@/components/period-charts";
 import { DashboardCard, StatTile } from "@/components/dashboard-ui";
 import { formatCentavosAsReais } from "@/lib/money";
 import { rhDeliveryDate } from "@/lib/periods";
+import { classificacaoFinal } from "@/lib/relatorio";
 
 const STATUS_OPTIONS = [
   { value: "AGUARDANDO_DEVOLUTIVA", label: "Aguardando devolutiva" },
@@ -74,7 +75,14 @@ export default async function PeriodoPage({
   let valorTotalReembolsarCentavos = 0;
   let kmAReembolsar = 0;
 
-  type ResumoVendedor = { viagens: number; kmTotal: number; kmProfissional: number; kmPessoal: number };
+  type ResumoVendedor = {
+    viagens: number;
+    kmTotal: number;
+    kmProfissional: number;
+    kmPessoal: number;
+    placas: Set<string>;
+    descontoCentavos: number;
+  };
   const resumoPorVendedor = new Map<string, ResumoVendedor>();
   const kmPorDiaMap = new Map<string, number>();
 
@@ -87,8 +95,11 @@ export default async function PeriodoPage({
       kmTotal: 0,
       kmProfissional: 0,
       kmPessoal: 0,
+      placas: new Set<string>(),
+      descontoCentavos: 0,
     };
     resumo.viagens += 1;
+    resumo.placas.add(t.vehicle.plate);
     resumo.kmTotal += km;
 
     if (t.adminDecision === "PESSOAL") {
@@ -97,13 +108,17 @@ export default async function PeriodoPage({
       resumo.kmPessoal += km;
       const rate = t.vehicle.modelId ? rateByModelId.get(t.vehicle.modelId) : null;
       if (rate) valorTotalReembolsarCentavos += Math.round((t.reimbursableKm ?? km) * rate);
-    } else if (t.adminDecision === "PROFISSIONAL" || (!t.adminDecision && t.autoClassification === "PROFISSIONAL")) {
+    }
+    // Quadro "Resumo por vendedor" (e Excel do RH): mesma regra de classificação final nos dois.
+    const final = classificacaoFinal(t);
+    if (final === "PROFISSIONAL") {
       kmProfissional += km;
       resumo.kmProfissional += km;
-    } else {
-      if (t.autoClassification === "PESSOAL" || t.autoClassification === "NAO_CLASSIFICADO") {
-        resumo.kmPessoal += km;
-      }
+    } else if (final === "PESSOAL") {
+      const kmDesconto = t.reimbursableKm ?? km;
+      const rate = t.vehicle.modelId ? rateByModelId.get(t.vehicle.modelId) : null;
+      if (rate) resumo.descontoCentavos += Math.round(kmDesconto * rate);
+      if (t.adminDecision !== "PESSOAL") resumo.kmPessoal += km;
     }
     resumoPorVendedor.set(t.salesperson.nickname, resumo);
 
@@ -120,8 +135,9 @@ export default async function PeriodoPage({
       kmTotal: acc.kmTotal + v.kmTotal,
       kmProfissional: acc.kmProfissional + v.kmProfissional,
       kmPessoal: acc.kmPessoal + v.kmPessoal,
+      descontoCentavos: acc.descontoCentavos + v.descontoCentavos,
     }),
-    { viagens: 0, kmTotal: 0, kmProfissional: 0, kmPessoal: 0 }
+    { viagens: 0, kmTotal: 0, kmProfissional: 0, kmPessoal: 0, descontoCentavos: 0 }
   );
   const kmPorVendedor = resumoVendedores.map((v) => ({ name: v.nickname, km: v.kmTotal }));
   const kmPorDia = [...kmPorDiaMap.entries()].map(([day, km]) => ({ day, km }));
@@ -267,37 +283,51 @@ export default async function PeriodoPage({
           <p className="text-sm text-zinc-400">Nenhuma viagem no filtro atual.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="w-full min-w-[760px] text-left text-sm">
               <thead>
                 <tr className="border-b text-zinc-500">
-                  <th className="py-2 font-medium">Vendedor</th>
+                  <th className="py-2 font-medium">Nome completo</th>
+                  <th className="py-2 font-medium">Placa</th>
                   <th className="py-2 text-right font-medium">Viagens</th>
                   <th className="py-2 text-right font-medium">Km total</th>
                   <th className="py-2 text-right font-medium">Km profissional</th>
                   <th className="py-2 text-right font-medium">Km pessoal</th>
+                  <th className="py-2 text-right font-medium">Valor km pessoal a descontar</th>
                 </tr>
               </thead>
               <tbody>
                 {resumoVendedores.map((v) => (
                   <tr key={v.nickname} className="border-b last:border-0">
                     <td className="py-2">{v.nickname}</td>
+                    <td className="py-2">{[...v.placas].join(", ")}</td>
                     <td className="py-2 text-right">{v.viagens}</td>
                     <td className="py-2 text-right font-medium">{v.kmTotal.toFixed(1)} km</td>
                     <td className="py-2 text-right">{v.kmProfissional.toFixed(1)} km</td>
                     <td className="py-2 text-right">{v.kmPessoal.toFixed(1)} km</td>
+                    <td className="py-2 text-right font-medium">R$ {formatCentavosAsReais(v.descontoCentavos)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr className="border-t font-semibold">
                   <td className="py-2">Total</td>
+                  <td></td>
                   <td className="py-2 text-right">{resumoSomatoria.viagens}</td>
                   <td className="py-2 text-right">{resumoSomatoria.kmTotal.toFixed(1)} km</td>
                   <td className="py-2 text-right">{resumoSomatoria.kmProfissional.toFixed(1)} km</td>
                   <td className="py-2 text-right">{resumoSomatoria.kmPessoal.toFixed(1)} km</td>
+                  <td className="py-2 text-right">R$ {formatCentavosAsReais(resumoSomatoria.descontoCentavos)}</td>
                 </tr>
               </tfoot>
             </table>
+            <div className="mt-4 flex justify-end">
+              <a
+                href={`/periodos/${id}/exportar`}
+                className="rounded-md bg-brand-navy px-4 py-2 text-sm font-medium text-white hover:bg-brand-navy-light"
+              >
+                Baixar relatório para o RH (Excel)
+              </a>
+            </div>
           </div>
         )}
       </DashboardCard>
