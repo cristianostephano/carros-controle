@@ -89,7 +89,7 @@ export type PinState = { erro?: string } | undefined;
 
 /** Confere o PIN digitado. 5 erros bloqueiam o acesso por 15 minutos (protege contra tentativa de adivinhar). */
 export async function entrarComPin(token: string, _anterior: PinState, formData: FormData): Promise<PinState> {
-  const pin = String(formData.get("pin") ?? "").replace(/s+/g, "");
+  const pin = String(formData.get("pin") ?? "").replace(/\s+/g, "");
   const pessoa = await vendedorDoToken(token);
   if (!pessoa || !pessoa.pinHash) return { erro: "Acesso não liberado. Fale com a gestão." };
 
