@@ -30,7 +30,7 @@ export function VendorLinkCard({
   const [copied, setCopied] = useState<"link" | "mensagem" | null>(null);
   const link = `${baseUrl}/vendedor/${token}`;
   const prazo = expiresAt ? formatDateBR(expiresAt) : "sem prazo definido";
-  const message = `Olá, ${salespersonName}. Este é o seu link fixo para conferir os trajetos do carro: ${link} . Ele mostra sempre o período em andamento e vale nos próximos meses, então guarde-o. Informe para cada trajeto se o uso foi pessoal ou profissional até ${prazo} (período atual: ${formatDateBR(
+  const message = `Olá, ${salespersonName}. Este é o seu link fixo para conferir os trajetos do carro: ${link} . Ele mostra sempre o período em andamento e vale nos próximos meses, então guarde-o. Para abrir, você vai precisar do PIN de 6 números, que envio em outra mensagem. Informe para cada trajeto se o uso foi pessoal ou profissional até ${prazo} (período atual: ${formatDateBR(
     periodStart
   )} a ${formatDateBR(periodEnd)}).`;
 
