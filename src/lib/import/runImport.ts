@@ -46,8 +46,14 @@ export async function runImport(params: {
     )
   );
 
+  // Vendedores desativados (saíram da empresa / veículo com outra pessoa) não recebem viagens novas.
+  const inativos = new Set(
+    (await prisma.salesperson.findMany({ where: { active: false }, select: { nickname: true } })).map((s) => s.nickname)
+  );
   const newRows = inPeriodRows.filter(
-    (r) => !existingKeys.has(`${r.veiculoRaw}|${r.startDateTime.getTime()}|${r.endDateTime.getTime()}`)
+    (r) =>
+      !inativos.has(r.apelidoRaw) &&
+      !existingKeys.has(`${r.veiculoRaw}|${r.startDateTime.getTime()}|${r.endDateTime.getTime()}`)
   );
   const alreadyImportedCount = inPeriodRows.length - newRows.length;
 

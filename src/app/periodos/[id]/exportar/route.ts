@@ -14,7 +14,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   }
 
   const trips = await prisma.trip.findMany({
-    where: { periodId, adminDecision: "PESSOAL" },
+    where: { periodId, adminDecision: "PESSOAL", salesperson: { active: true } },
     include: { salesperson: true, vehicle: { include: { model: true } } },
     orderBy: [{ salesperson: { nickname: "asc" } }, { startDateTime: "asc" }],
   });

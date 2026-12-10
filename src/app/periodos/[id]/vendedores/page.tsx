@@ -9,7 +9,7 @@ export default async function VendedoresListPage({ params }: { params: Promise<{
   if (!period) notFound();
 
   const trips = await prisma.trip.findMany({
-    where: { periodId: id },
+    where: { periodId: id, salesperson: { active: true } },
     include: { salesperson: true, vehicle: true },
   });
 

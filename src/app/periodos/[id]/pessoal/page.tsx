@@ -13,6 +13,7 @@ export default async function UsoPessoalPage({ params }: { params: Promise<{ id:
   const trips = await prisma.trip.findMany({
     where: {
       periodId,
+      salesperson: { active: true },
       rawTripRow: { import: { status: "CONFIRMED" } },
       OR: [
         { adminDecision: "PESSOAL" },

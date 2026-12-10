@@ -12,7 +12,7 @@ async function main() {
   const todos = process.argv.includes("--todos");
   const abertos = await prisma.period.findMany({ where: { status: { not: "CLOSED" } }, select: { id: true } });
   const vendedores = await prisma.salesperson.findMany({
-    where: { trips: { some: { periodId: { in: abertos.map((p) => p.id) } } }, ...(todos ? {} : { pinHash: null }) },
+    where: { active: true, trips: { some: { periodId: { in: abertos.map((p) => p.id) } } }, ...(todos ? {} : { pinHash: null }) },
     orderBy: { nickname: "asc" },
     select: { id: true, nickname: true },
   });

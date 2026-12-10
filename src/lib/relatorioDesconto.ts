@@ -30,7 +30,7 @@ export async function montarRelatorioDesconto(periodId: string): Promise<Relator
   const fechado = period.status === "CLOSED";
 
   const viagens = await prisma.trip.findMany({
-    where: { periodId },
+    where: { periodId, salesperson: { active: true } },
     include: { salesperson: true, vehicle: true },
   });
 

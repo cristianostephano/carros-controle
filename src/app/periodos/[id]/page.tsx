@@ -37,7 +37,7 @@ export default async function PeriodoPage({
   if (!period) notFound();
 
   const allTrips = await prisma.trip.findMany({
-    where: { periodId: id, rawTripRow: { import: { status: "CONFIRMED" } } },
+    where: { periodId: id, salesperson: { active: true }, rawTripRow: { import: { status: "CONFIRMED" } } },
     include: { vehicle: { include: { model: true } }, salesperson: true },
     orderBy: { startDateTime: "asc" },
   });

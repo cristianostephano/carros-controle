@@ -11,7 +11,7 @@ export default async function FecharPeriodoPage({ params }: { params: Promise<{ 
   if (!period) notFound();
 
   const trips = await prisma.trip.findMany({
-    where: { periodId },
+    where: { periodId, salesperson: { active: true } },
     include: { salesperson: true, vehicle: { include: { model: true } } },
   });
 
