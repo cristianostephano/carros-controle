@@ -13,6 +13,11 @@
     "fim": "18:00"
   },
 
+  "expediente_sexta": {
+    "_explicacao": "Às sextas o expediente termina mais cedo: a margem de segurança da sexta vai deste horário até o fim do horário de trabalho.",
+    "fim": "17:00"
+  },
+
   "ciclo_mensal": {
     "_explicacao": "Período do relatório do RH: do dia_inicio do mês anterior ao dia_fim do mês de fechamento. Os vendedores têm dias_para_ajustar dias depois do dia_fim.",
     "dia_inicio": 21,

@@ -48,6 +48,15 @@ test("margem de segurança só vale para viagem profissional que toca 06h-08h ou
   assert.equal(marginLabel({ autoClassification: "PESSOAL", startDateTime: d("2026-11-07T06:36:00"), endDateTime: d("2026-11-07T07:00:00") }), null);
 });
 
+test("na sexta-feira a margem da tarde começa às 17h (17h-20h); nos outros dias continua 18h-20h", () => {
+  const base = { autoClassification: "PROFISSIONAL" };
+  // 2026-11-13 é sexta; 2026-11-12 é quinta
+  assert.match(marginLabel({ ...base, startDateTime: d("2026-11-13T17:10:00"), endDateTime: d("2026-11-13T17:40:00") }) ?? "", /Depois do expediente [(]17h–20h[)]/);
+  assert.equal(marginLabel({ ...base, startDateTime: d("2026-11-13T15:00:00"), endDateTime: d("2026-11-13T16:50:00") }), null);
+  assert.equal(marginLabel({ ...base, startDateTime: d("2026-11-12T17:10:00"), endDateTime: d("2026-11-12T17:40:00") }), null);
+  assert.match(marginLabel({ ...base, startDateTime: d("2026-11-12T18:10:00"), endDateTime: d("2026-11-12T18:40:00") }) ?? "", /[(]18h–20h[)]/);
+});
+
 test("ciclo mensal vai do dia 21 ao dia 20, com prazo no dia 22", () => {
   const c = generateMonthlyCyclePeriod(2026, 11);
   assert.equal(c.label, "21/10 a 20/11/2026");

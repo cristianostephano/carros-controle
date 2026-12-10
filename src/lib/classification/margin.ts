@@ -13,10 +13,12 @@ function minutesOfDay(date: Date): number {
 export function marginLabel(trip: TripForMargin): string | null {
   if (trip.autoClassification !== "PROFISSIONAL") return null;
   const { horarioTrabalho, expediente } = REGRAS;
+  // Sexta-feira (5): o expediente termina mais cedo, então a margem da tarde começa antes.
+  const fimExpediente = trip.startDateTime.getUTCDay() === 5 ? REGRAS.expedienteSextaFimMin : expediente.fimMin;
   const before = minutesOfDay(trip.startDateTime) < expediente.inicioMin;
-  const after = minutesOfDay(trip.endDateTime) > expediente.fimMin;
-  if (before && after) return `Antes das ${formatHora(expediente.inicioMin)} e depois das ${formatHora(expediente.fimMin)}`;
+  const after = minutesOfDay(trip.endDateTime) > fimExpediente;
+  if (before && after) return `Antes das ${formatHora(expediente.inicioMin)} e depois das ${formatHora(fimExpediente)}`;
   if (before) return `Antes do expediente (${formatHora(horarioTrabalho.inicioMin)}–${formatHora(expediente.inicioMin)})`;
-  if (after) return `Depois do expediente (${formatHora(expediente.fimMin)}–${formatHora(horarioTrabalho.fimMin)})`;
+  if (after) return `Depois do expediente (${formatHora(fimExpediente)}–${formatHora(horarioTrabalho.fimMin)})`;
   return null;
 }

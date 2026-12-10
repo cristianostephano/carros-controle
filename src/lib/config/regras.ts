@@ -25,6 +25,11 @@ if (!(trabalhoInicio <= expedienteInicio && expedienteInicio < expedienteFim && 
   throw new Error("config/regras.json: o expediente precisa ficar dentro do horário de trabalho (inicio <= expediente < fim).");
 }
 
+const expedienteSextaFim = parseHora(raw.expediente_sexta.fim, "expediente_sexta.fim");
+if (!(expedienteInicio < expedienteSextaFim && expedienteSextaFim <= expedienteFim)) {
+  throw new Error("config/regras.json: o expediente de sexta precisa terminar depois do início do expediente e até o fim do expediente normal.");
+}
+
 const diasParaAjustar = raw.ciclo_mensal.dias_para_ajustar;
 if (!Number.isInteger(diasParaAjustar) || diasParaAjustar < 1 || diasParaAjustar > 10) {
   throw new Error("config/regras.json: \"ciclo_mensal.dias_para_ajustar\" deve ser um número inteiro entre 1 e 10.");
@@ -38,6 +43,7 @@ if (!Array.isArray(tipos) || tipos.length === 0 || tipos.some((t) => typeof t !=
 export const REGRAS = {
   horarioTrabalho: { inicioMin: trabalhoInicio, fimMin: trabalhoFim },
   expediente: { inicioMin: expedienteInicio, fimMin: expedienteFim },
+  expedienteSextaFimMin: expedienteSextaFim,
   ciclo: {
     diaInicio: parseDia(raw.ciclo_mensal.dia_inicio, "ciclo_mensal.dia_inicio"),
     diaFim: parseDia(raw.ciclo_mensal.dia_fim, "ciclo_mensal.dia_fim"),

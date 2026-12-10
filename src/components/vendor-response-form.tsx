@@ -250,12 +250,17 @@ export function VendorResponseForm({ token, rows }: { token: string; rows: Respo
                 {day.rows.map((r) => {
                   const answer = answers[r.id];
                   const hasProblem = problemIds.has(r.id);
+                  const naMargem = marginLabel(r) != null;
                   return (
                     <div
                       key={r.id}
                       id={`trip-${r.id}`}
                       className={`flex items-center gap-2 px-3 py-2 ${
-                        hasProblem ? "bg-red-50 ring-2 ring-inset ring-red-400" : ""
+                        hasProblem
+                          ? "bg-red-50 ring-2 ring-inset ring-red-400"
+                          : naMargem
+                            ? "border-l-4 border-violet-500 bg-violet-50"
+                            : ""
                       }`}
                     >
                       <div className="min-w-0 flex-1">
@@ -271,8 +276,8 @@ export function VendorResponseForm({ token, rows }: { token: string; rows: Respo
                             → {shortAddress(r.destAddress)}
                           </div>
                         ) : null}
-                        {initialGroup[r.id] === "MARGEM" ? (
-                          <div className="truncate text-[11px] font-medium text-amber-700" title={marginLabel(r) ?? ""}>
+                        {naMargem ? (
+                          <div className="truncate text-[11px] font-semibold text-violet-700" title={marginLabel(r) ?? ""}>
                             {marginLabel(r)}
                           </div>
                         ) : (
